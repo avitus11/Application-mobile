@@ -127,6 +127,12 @@ public sealed class GameService(
         g.StartFlags();
     });
 
+    public Task StartFlagsWarmup() => Mutate(g =>
+    {
+        g.StartFlagsWarmup();
+        StartTimerFor(FlagsCountdownSeconds + g.FlagsSettings.ShownCount * g.FlagsSettings.FlagSeconds);
+    });
+
     public Task StartFlagsRound() => Mutate(g =>
     {
         g.StartFlagsRound();
@@ -375,6 +381,8 @@ public sealed class GameService(
             Round: round?.Number ?? 0,
             RoundsTotal: g.FlagsSettings.Rounds,
             IsTieBreak: g.FlagsInTieBreak,
+            IsWarmup: round?.IsWarmup ?? false,
+            IsHard: round?.IsHard ?? false,
             CountdownMs: FlagsCountdownSeconds * 1000,
             FlagMs: (int)(g.FlagsSettings.FlagSeconds * 1000),
             Shown: g.Phase == Phase.FlagsShowing ? round?.Shown : null,
@@ -402,6 +410,7 @@ public sealed class GameService(
             Round: round?.Number ?? 0,
             RoundsTotal: g.FlagsSettings.Rounds,
             IsTieBreak: g.FlagsInTieBreak,
+            IsWarmup: round?.IsWarmup ?? false,
             Participant: g.FlagsParticipants.Contains(player.Id),
             MaxPicks: g.FlagsSettings.MaxPicks,
             Grid: showGrid ? round?.Grid : null,

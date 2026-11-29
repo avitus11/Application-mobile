@@ -22,7 +22,8 @@ public static class FlagCatalog
     ];
 
     /// <summary>
-    /// Drapeaux quasi identiques : jamais deux du même groupe dans une manche (ce serait injouable).
+    /// Drapeaux quasi identiques : jamais ensemble en manche 1 et au tour de chauffe,
+    /// mais mis volontairement ensemble à partir de la manche 2 pour corser l'épreuve.
     /// </summary>
     private static readonly string[][] NearIdentical =
     [
@@ -63,6 +64,25 @@ public static class FlagCatalog
     /// <summary>Codes à ne pas mettre dans la même manche que <paramref name="code"/> (lui compris).</summary>
     public static IEnumerable<string> ConflictsWith(string code) =>
         NearIdentical.Where(g => g.Contains(code)).SelectMany(g => g).Append(code).Distinct();
+
+    public static IEnumerable<string> TwinsOf(string code) =>
+        NearIdentical.Where(g => g.Contains(code)).SelectMany(g => g).Where(c => c != code).Distinct();
+
+    /// <summary>
+    /// Paires très difficiles à distinguer en un coup d'œil : en manche 2 et suivantes, un drapeau de la paire
+    /// est à retrouver et son jumeau est caché à côté dans la grille.
+    /// </summary>
+    public static readonly IReadOnlyList<string[]> HardPairs =
+    [
+        .. NearIdentical,
+        ["ie", "ci"], ["ml", "gn"], ["ml", "sn"], ["au", "nz"], ["qa", "bh"], ["co", "ec"], ["no", "is"],
+        ["at", "lv"], ["sk", "si"], ["ht", "li"], ["in", "ne"], ["ru", "rs"], ["cm", "sn"], ["bo", "gh"],
+        ["sv", "ni"], ["kw", "ae"], ["dk", "ch"], ["se", "fi"],
+    ];
+
+    /// <summary>Drapeaux qui ont au moins un sosie : tirés en priorité dans les manches difficiles.</summary>
+    public static readonly IReadOnlySet<string> Confusable =
+        NearIdentical.Concat(Lookalikes).Concat(HardPairs).SelectMany(g => g).ToHashSet();
 
     public static IEnumerable<string> LookalikesOf(string code) =>
         Lookalikes.Where(g => g.Contains(code)).SelectMany(g => g).Where(c => c != code).Distinct();

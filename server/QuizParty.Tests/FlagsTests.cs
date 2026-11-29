@@ -6,9 +6,9 @@ public class FlagsTests
 {
     private static readonly QcmQuestion[] Questions = [new("Q", ["a", "b", "c", "d"], Answer: 0)];
 
-    private static GameState GameReadyForFlags(int players)
+    private static GameState GameReadyForFlags(int players, int seed = 7)
     {
-        var game = new GameState("ABCD", Questions, ["mot"], new Random(7));
+        var game = new GameState("ABCD", Questions, ["mot"], new Random(seed));
         for (var i = 0; i < players; i++) game.Join("ABCD", $"J{i}", $"p{i}").Score = 50 - i;
         game.NextQuestion();
         game.Reveal();
@@ -47,18 +47,79 @@ public class FlagsTests
     }
 
     [Fact]
-    public void Near_identical_flags_never_appear_in_the_same_round()
+    public void First_round_never_mixes_near_identical_flags()
     {
-        var game = GameReadyForFlags(2);
-        for (var r = 0; r < 3; r++)
+        for (var seed = 0; seed < 30; seed++)
         {
-            PlayRound(game, []);
+            var game = GameReadyForFlags(2, seed);
+            game.StartFlagsRound();
             var round = game.FlagsRound!;
+            Assert.False(round.IsHard);
             var all = round.Shown.Concat(round.Grid).ToHashSet();
             Assert.False(all.Contains("id") && all.Contains("mc"));
             Assert.False(all.Contains("td") && all.Contains("ro"));
             Assert.False(all.Contains("nl") && all.Contains("lu"));
         }
+    }
+
+    [Fact]
+    public void From_round_two_twins_of_the_flags_to_find_are_hidden_in_the_grid()
+    {
+        for (var seed = 0; seed < 30; seed++)
+        {
+            var game = GameReadyForFlags(2, seed);
+            PlayRound(game, []);
+            game.StartFlagsRound();
+            var round = game.FlagsRound!;
+
+            Assert.True(round.IsHard);
+            var trapped = round.Correct.Count(c =>
+                FlagCatalog.HardPairs.Any(p => p.Contains(c) && p.Any(t => t != c && round.Grid.Contains(t) && !round.Shown.Contains(t))));
+            Assert.True(trapped >= 3, $"seulement {trapped} jumeaux piégés");
+            Assert.Equal(25, round.Grid.Distinct().Count());
+            Assert.Equal(5, round.Grid.Count(round.Shown.Contains));
+        }
+    }
+
+    [Fact]
+    public void Harder_rounds_can_be_switched_off()
+    {
+        var game = GameReadyForFlags(2);
+        game.UpdateFlagsSettings(game.FlagsSettings with { HarderFromRound2 = false });
+        PlayRound(game, []);
+        game.StartFlagsRound();
+        Assert.False(game.FlagsRound!.IsHard);
+    }
+
+    [Fact]
+    public void Warmup_round_is_played_but_does_not_count()
+    {
+        var game = GameReadyForFlags(2);
+        game.StartFlagsWarmup();
+        Assert.True(game.FlagsRound!.IsWarmup);
+        Assert.False(game.FlagsRound.IsHard);
+        game.StartFlagsPicking();
+        foreach (var c in game.FlagsRound.Correct) game.ToggleFlag("p0", c);
+        game.EndFlagsPicking();
+
+        Assert.Equal(5, game.FlagsRound.Results["p0"]);
+        Assert.Equal(0, game.FlagScores["p0"]);
+
+        // On peut refaire un tour de chauffe, puis la vraie manche 1 démarre.
+        game.StartFlagsWarmup();
+        game.StartFlagsPicking();
+        game.EndFlagsPicking();
+        game.StartFlagsRound();
+        Assert.Equal(1, game.FlagsRound!.Number);
+        Assert.False(game.FlagsRound.IsWarmup);
+    }
+
+    [Fact]
+    public void No_warmup_once_the_real_rounds_have_started()
+    {
+        var game = GameReadyForFlags(2);
+        PlayRound(game, []);
+        Assert.Throws<GameException>(game.StartFlagsWarmup);
     }
 
     [Fact]

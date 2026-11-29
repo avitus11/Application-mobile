@@ -16,6 +16,8 @@ public sealed record FlagsHostDto(
     int Round,
     int RoundsTotal,
     bool IsTieBreak,
+    bool IsWarmup,
+    bool IsHard,
     int CountdownMs,
     int FlagMs,
     /// <summary>Les 10 drapeaux du défilé : seulement pendant le défilé, et seulement pour la TV.</summary>
@@ -33,6 +35,7 @@ public sealed record FlagsPlayerStateDto(
     int Round,
     int RoundsTotal,
     bool IsTieBreak,
+    bool IsWarmup,
     bool Participant,
     int MaxPicks,
     IReadOnlyList<string>? Grid,

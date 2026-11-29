@@ -32,6 +32,7 @@ public sealed class QuizHub(GameService game, IConfiguration config) : Hub
     public Task WordFound(int wordSeq) => Host(() => game.WordFound(wordSeq));
     public Task WordPassed(int wordSeq) => Host(() => game.WordPassed(wordSeq));
     public Task StartFlags() => Host(game.StartFlags);
+    public Task StartFlagsWarmup() => Host(game.StartFlagsWarmup);
     public Task StartFlagsRound() => Host(game.StartFlagsRound);
     public Task ShowFlagsResults() => Host(game.ShowFlagsResults);
     public Task UpdateFlagsSettings(FlagsSettings settings) => Host(() => game.UpdateFlagsSettings(settings));

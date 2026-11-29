@@ -18,6 +18,9 @@ import { Countdown } from '../../shared/countdown';
             <li>Une grille de <strong>25 drapeaux</strong> apparaît sur vos téléphones : <strong>{{ f.settings.correctCount }}</strong> étaient dans le défilé.</li>
             <li>Jusqu’à <strong>{{ f.settings.maxPicks }} choix</strong>, <strong>{{ f.settings.pickSeconds }} s</strong>. Bon drapeau = 1 point, erreur = 0.</li>
             <li><strong>{{ f.roundsTotal }} manche{{ f.roundsTotal > 1 ? 's' : '' }}</strong>. Classement remis à zéro : <strong>le dernier est éliminé</strong>.</li>
+            @if (f.settings.harderFromRound2) {
+              <li>Dès la <strong>manche 2</strong>, des <strong>drapeaux jumeaux</strong> se cachent dans la grille. Méfiance !</li>
+            }
           </ol>
           <ul class="chips">
             @for (p of f.participants; track p.id) {
@@ -31,6 +34,9 @@ import { Countdown } from '../../shared/countdown';
         <section class="stage showing">
           @if (slide() < 0) {
             <p class="round-label">{{ roundLabel() }}</p>
+            @if (f.isHard) {
+              <p class="hard">Mode difficile : attention aux jumeaux !</p>
+            }
             <div class="count">{{ -slide() }}</div>
             <p class="muted">Ouvrez grand les yeux…</p>
           } @else if (currentFlag(); as code) {
@@ -121,7 +127,9 @@ export class FlagsHost {
   protected readonly roundLabel = computed(() => {
     const f = this.state().flags;
     if (!f) return '';
-    return f.isTieBreak ? 'Manche de départage' : `Manche ${f.round} / ${f.roundsTotal}`;
+    if (f.isWarmup) return 'Tour de chauffe · ne compte pas';
+    if (f.isTieBreak) return 'Manche de départage';
+    return `Manche ${f.round} / ${f.roundsTotal}`;
   });
 
   constructor() {

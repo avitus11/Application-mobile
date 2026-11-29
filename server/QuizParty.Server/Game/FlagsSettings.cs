@@ -11,7 +11,9 @@ public sealed record FlagsSettings(
     int MaxPicks = 5,
     int PickSeconds = 60,
     int Rounds = 3,
-    bool Lookalikes = true)
+    bool Lookalikes = true,
+    /// <summary>À partir de la manche 2 : drapeaux quasi identiques mis ensemble, défilé riche en sosies.</summary>
+    bool HarderFromRound2 = true)
 {
     /// <summary>La grille fait toujours 5 × 5.</summary>
     public const int GridSize = 25;

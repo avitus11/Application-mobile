@@ -162,10 +162,14 @@
             </button>
           }
           @case ('FlagsIntro') {
+            <button class="qp-btn ghost" (click)="hub.call('StartFlagsWarmup')">Tour de chauffe</button>
             <button class="qp-btn pink" (click)="hub.call('StartFlagsRound')">Lancer la manche 1</button>
           }
           @case ('FlagsRoundEnd') {
-            @if (s!.flags?.hasNextRound) {
+            @if (s!.flags?.isWarmup) {
+              <button class="qp-btn ghost" (click)="hub.call('StartFlagsWarmup')">Refaire un tour de chauffe</button>
+              <button class="qp-btn pink" (click)="hub.call('StartFlagsRound')">Lancer la manche 1</button>
+            } @else if (s!.flags?.hasNextRound) {
               <button class="qp-btn pink" (click)="hub.call('StartFlagsRound')">Lancer la manche {{ (s!.flags?.round ?? 0) + 1 }}</button>
             } @else {
               <button class="qp-btn green" (click)="hub.call('ShowFlagsResults')">Voir qui est éliminé</button>

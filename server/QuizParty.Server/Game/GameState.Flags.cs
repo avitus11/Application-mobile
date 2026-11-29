@@ -1,10 +1,16 @@
 namespace QuizParty.Server.Game;
 
-/// <summary>Une manche : 10 drapeaux montrés, puis une grille de 25 dont 5 ont été montrés.</summary>
-public sealed class FlagsRound(int number, bool isTieBreak, IReadOnlyList<string> shown, IReadOnlyList<string> grid, IReadOnlySet<string> correct)
+/// <summary>Une manche : N drapeaux montrés, puis une grille de 25 dont quelques-uns ont été montrés.</summary>
+public sealed class FlagsRound(int number, bool isTieBreak, bool isWarmup, bool isHard,
+    IReadOnlyList<string> shown, IReadOnlyList<string> grid, IReadOnlySet<string> correct)
 {
+    /// <summary>Numéro de manche (0 pour le tour de chauffe et le départage).</summary>
     public int Number { get; } = number;
     public bool IsTieBreak { get; } = isTieBreak;
+    /// <summary>Tour de chauffe : joué normalement, mais les points ne comptent pas.</summary>
+    public bool IsWarmup { get; } = isWarmup;
+    /// <summary>Manche difficile : sosies quasi identiques mélangés.</summary>
+    public bool IsHard { get; } = isHard;
     public IReadOnlyList<string> Shown { get; } = shown;
     public IReadOnlyList<string> Grid { get; } = grid;
     public IReadOnlySet<string> Correct { get; } = correct;
@@ -55,7 +61,16 @@ public sealed partial class GameState
         Phase = Phase.FlagsIntro;
     }
 
-    /// <summary>Nouvelle manche : défilé des 10 drapeaux.</summary>
+    /// <summary>Tour de chauffe avant la manche 1 : mêmes règles, points non comptés. Rejouable autant de fois que voulu.</summary>
+    public void StartFlagsWarmup()
+    {
+        var beforeFirstRound = Phase == Phase.FlagsIntro || (Phase == Phase.FlagsRoundEnd && FlagsRound?.IsWarmup == true);
+        if (!beforeFirstRound) throw new GameException("Le tour de chauffe se joue avant la manche 1.");
+        FlagsRound = DrawFlagsRound(0, tieBreak: false, warmup: true);
+        Phase = Phase.FlagsShowing;
+    }
+
+    /// <summary>Nouvelle manche : défilé des drapeaux.</summary>
     public void StartFlagsRound()
     {
         var tieBreak = Phase == Phase.FlagsResults && FlagsLosers.Count > 1 && FlagsEliminatedId is null;
@@ -76,7 +91,7 @@ public sealed partial class GameState
             _flagsRoundCount++;
         }
 
-        FlagsRound = DrawFlagsRound(tieBreak ? 0 : _flagsRoundCount, tieBreak);
+        FlagsRound = DrawFlagsRound(tieBreak ? 0 : _flagsRoundCount, tieBreak, warmup: false);
         Phase = Phase.FlagsShowing;
     }
 
@@ -113,7 +128,7 @@ public sealed partial class GameState
         {
             var good = FlagsRound.Picks.TryGetValue(id, out var picks) ? picks.Count(FlagsRound.Correct.Contains) : 0;
             FlagsRound.Results[id] = good;
-            scores[id] = scores.GetValueOrDefault(id) + good;
+            if (!FlagsRound.IsWarmup) scores[id] = scores.GetValueOrDefault(id) + good;
         }
         Phase = Phase.FlagsRoundEnd;
     }
@@ -176,42 +191,79 @@ public sealed partial class GameState
     }
 
     /// <summary>
-    /// Tire une manche au hasard (les drapeaux peuvent revenir d'une manche à l'autre) :
-    /// N drapeaux montrés, dont quelques-uns cachés dans la grille de 25, complétée par des pièges jamais montrés
-    /// dans cette manche (des sosies en priorité si l'option est active).
+    /// Tire une manche au hasard (les drapeaux peuvent revenir d'une manche à l'autre).
+    /// Manche 1 et tour de chauffe : jamais deux drapeaux quasi identiques ensemble.
+    /// Manche 2 et suivantes (et départage) : jusqu'à 3 paires de jumeaux. Un drapeau de chaque paire défile et
+    /// est à retrouver ; son jumeau, jamais montré, est caché dans la grille. Le reste du défilé pioche surtout
+    /// parmi les drapeaux qui ont des sosies.
     /// </summary>
-    private FlagsRound DrawFlagsRound(int number, bool tieBreak)
+    private FlagsRound DrawFlagsRound(int number, bool tieBreak, bool warmup)
     {
         var rules = FlagsSettings;
-        var blocked = new HashSet<string>();
-        bool Free(string c) => !blocked.Contains(c);
-        void Take(string c) => blocked.UnionWith(FlagCatalog.ConflictsWith(c));
+        var hard = !warmup && rules.HarderFromRound2 && (tieBreak || number >= 2);
+        IEnumerable<string> Shuffled(IEnumerable<string> codes) => codes.OrderBy(_ => _random.Next());
 
         var shown = new List<string>();
-        foreach (var c in FlagCatalog.Codes.OrderBy(_ => _random.Next()))
+        var correct = new HashSet<string>();
+        var decoys = new List<string>();
+        // Codes interdits dans le défilé (jumeaux réservés à la grille, ou drapeaux quasi identiques en mode normal).
+        var notShowable = new HashSet<string>();
+
+        void Show(string c)
+        {
+            shown.Add(c);
+            if (!hard) notShowable.UnionWith(FlagCatalog.ConflictsWith(c));
+            else notShowable.Add(c);
+        }
+
+        if (hard)
+        {
+            var pairs = FlagCatalog.HardPairs
+                .Select(p => _random.Next(2) == 0 ? p : [p[1], p[0]])
+                .OrderBy(_ => _random.Next());
+            foreach (var pair in pairs)
+            {
+                if (correct.Count == Math.Min(3, rules.CorrectCount)) break;
+                var (target, twin) = (pair[0], pair[1]);
+                if (notShowable.Contains(target) || notShowable.Contains(twin) || decoys.Contains(target)) continue;
+                Show(target);
+                correct.Add(target);
+                decoys.Add(twin);
+                notShowable.Add(twin);
+            }
+        }
+
+        // Reste du défilé : surtout des drapeaux à sosies en mode difficile, du hasard sinon.
+        var pool = hard
+            ? Shuffled(FlagCatalog.Confusable).Concat(Shuffled(FlagCatalog.Codes))
+            : Shuffled(FlagCatalog.Codes);
+        foreach (var c in pool)
         {
             if (shown.Count == rules.ShownCount) break;
-            if (!Free(c)) continue;
-            shown.Add(c);
-            Take(c);
+            if (notShowable.Contains(c)) continue;
+            Show(c);
         }
+        shown = Shuffled(shown).ToList();
 
-        var correct = shown.OrderBy(_ => _random.Next()).Take(rules.CorrectCount).ToHashSet();
-
-        var decoyCount = FlagsSettings.GridSize - correct.Count;
-        var lookalikes = rules.Lookalikes
-            ? shown.SelectMany(FlagCatalog.LookalikesOf).Distinct().OrderBy(_ => _random.Next())
-            : Enumerable.Empty<string>();
-        var decoys = new List<string>();
-        foreach (var c in lookalikes.Concat(FlagCatalog.Codes.OrderBy(_ => _random.Next())))
+        foreach (var c in Shuffled(shown.Where(c => !correct.Contains(c))))
         {
-            if (decoys.Count == decoyCount) break;
-            if (!Free(c)) continue;
-            decoys.Add(c);
-            Take(c);
+            if (correct.Count >= rules.CorrectCount) break;
+            correct.Add(c);
         }
 
-        var grid = correct.Concat(decoys).OrderBy(_ => _random.Next()).ToList();
-        return new FlagsRound(number, tieBreak, shown, grid, correct);
+        // Pièges : jumeaux déjà choisis, puis sosies des drapeaux montrés, puis hasard. Jamais un drapeau du défilé.
+        var decoyCount = FlagsSettings.GridSize - correct.Count;
+        var blocked = hard ? new HashSet<string>() : shown.SelectMany(FlagCatalog.ConflictsWith).ToHashSet();
+        var lookalikes = rules.Lookalikes || hard ? Shuffled(shown.SelectMany(FlagCatalog.LookalikesOf)) : [];
+        foreach (var c in lookalikes.Concat(Shuffled(FlagCatalog.Codes)))
+        {
+            if (decoys.Count >= decoyCount) break;
+            if (shown.Contains(c) || decoys.Contains(c) || blocked.Contains(c)) continue;
+            decoys.Add(c);
+            if (!hard) blocked.UnionWith(FlagCatalog.ConflictsWith(c));
+        }
+
+        var grid = correct.Concat(decoys.Take(decoyCount)).OrderBy(_ => _random.Next()).ToList();
+        return new FlagsRound(number, tieBreak, warmup, hard, shown, grid, correct);
     }
 }

@@ -23,12 +23,15 @@ export interface FlagsSettings {
   pickSeconds: number;
   rounds: number;
   lookalikes: boolean;
+  harderFromRound2: boolean;
 }
 
 export interface FlagsHost {
   round: number;
   roundsTotal: number;
   isTieBreak: boolean;
+  isWarmup: boolean;
+  isHard: boolean;
   countdownMs: number;
   flagMs: number;
   shown: string[] | null;
@@ -46,6 +49,7 @@ export interface FlagsPlayer {
   round: number;
   roundsTotal: number;
   isTieBreak: boolean;
+  isWarmup: boolean;
   participant: boolean;
   maxPicks: number;
   grid: string[] | null;

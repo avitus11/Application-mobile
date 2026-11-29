@@ -3,7 +3,7 @@ import { FlagsSettings } from '../../core/models';
 import { QuizHubService } from '../../core/quiz-hub.service';
 
 interface Row {
-  key: Exclude<keyof FlagsSettings, 'lookalikes'>;
+  key: Exclude<keyof FlagsSettings, 'lookalikes' | 'harderFromRound2'>;
   label: string;
   hint: string;
   step: number;
@@ -42,6 +42,14 @@ interface Row {
             <input type="checkbox" [checked]="draft().lookalikes" (change)="toggleLookalikes()" />
           </label>
         </div>
+
+          <label class="row toggle">
+            <div class="text">
+              <span class="label">Plus dur dès la manche 2</span>
+              <span class="hint">Des drapeaux quasi identiques (jumeaux) sont cachés ensemble dans la grille</span>
+            </div>
+            <input type="checkbox" [checked]="draft().harderFromRound2" (change)="toggleHarder()" />
+          </label>
 
         <p class="summary">
           Défilé de {{ format(draft().shownCount * draft().flagSeconds) }} s · grille de 25 dont
@@ -88,6 +96,10 @@ export class FlagsSettingsPanel {
 
   protected toggleLookalikes(): void {
     this.edits.update((e) => ({ ...e, lookalikes: !this.draft().lookalikes }));
+  }
+
+  protected toggleHarder(): void {
+    this.edits.update((e) => ({ ...e, harderFromRound2: !this.draft().harderFromRound2 }));
   }
 
   protected format(n: number): string {

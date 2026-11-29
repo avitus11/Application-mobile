@@ -51,6 +51,7 @@ import { Countdown } from '../../shared/countdown';
           <section class="message">
             <div class="emoji">🏳️</div>
             <h2>Épreuve des drapeaux</h2>
+            <p>Un tour de chauffe est possible avant la manche 1, il ne compte pas.</p>
             <p>Des drapeaux vont défiler sur la TV. Retiens-les bien !</p>
           </section>
         }
@@ -62,7 +63,9 @@ import { Countdown } from '../../shared/countdown';
         }
         @default {
           <section class="picking">
-            <p class="label">{{ f.isTieBreak ? 'Départage' : 'Manche ' + f.round + ' / ' + f.roundsTotal }}</p>
+            <p class="label">
+              {{ f.isWarmup ? 'Tour de chauffe · ne compte pas' : f.isTieBreak ? 'Départage' : 'Manche ' + f.round + ' / ' + f.roundsTotal }}
+            </p>
             @if (s.phase === 'FlagsPicking') {
               <app-countdown [timer]="s.timer" />
               <p class="hint">
@@ -70,9 +73,15 @@ import { Countdown } from '../../shared/countdown';
                 <strong>{{ f.myPicks.length }} / {{ f.maxPicks }}</strong>
               </p>
             } @else if (f.myRoundScore !== null) {
-              <div class="result" [class.zero]="f.myRoundScore === 0">
-                +{{ f.myRoundScore }} point{{ f.myRoundScore > 1 ? 's' : '' }}
-              </div>
+              @if (f.isWarmup) {
+                <div class="result warmup">
+                  {{ f.myRoundScore }} bon{{ f.myRoundScore > 1 ? 's' : '' }} · pour s’échauffer
+                </div>
+              } @else {
+                <div class="result" [class.zero]="f.myRoundScore === 0">
+                  +{{ f.myRoundScore }} point{{ f.myRoundScore > 1 ? 's' : '' }}
+                </div>
+              }
             }
             <div class="grid" [class.ended]="s.phase === 'FlagsRoundEnd'">
               @for (c of f.grid; track c) {
