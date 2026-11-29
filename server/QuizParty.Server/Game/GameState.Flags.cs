@@ -15,26 +15,20 @@ public sealed class FlagsRound(int number, bool isTieBreak, IReadOnlyList<string
 
 public sealed partial class GameState
 {
-    public const int FlagsRounds = 3;
-    public const int FlagsShown = 10;
-    public const int FlagsGridSize = 25;
-    public const int FlagsInGrid = 5;
-    public const int FlagsMaxPicks = 5;
-
     private readonly HashSet<string> _flagsParticipants = [];
     private readonly Dictionary<string, int> _flagScores = [];
     private readonly Dictionary<string, int> _tieScores = [];
-    private readonly HashSet<string> _usedFlags = [];
     private int _flagsRoundCount;
 
     public FlagsRound? FlagsRound { get; private set; }
+    public FlagsSettings FlagsSettings { get; private set; } = new();
     public IReadOnlySet<string> FlagsParticipants => _flagsParticipants;
     public IReadOnlyDictionary<string, int> FlagScores => _flagScores;
     public bool FlagsInTieBreak { get; private set; }
     /// <summary>Joueurs à la dernière place à l'issue des manches (plusieurs = égalité à départager).</summary>
     public IReadOnlyList<string> FlagsLosers { get; private set; } = [];
     public string? FlagsEliminatedId { get; private set; }
-    public bool HasNextFlagsRound => !FlagsInTieBreak && _flagsRoundCount < FlagsRounds;
+    public bool HasNextFlagsRound => !FlagsInTieBreak && _flagsRoundCount < FlagsSettings.Rounds;
 
     /// <summary>Lance l'épreuve des drapeaux : classement remis à zéro pour les joueurs encore en jeu.</summary>
     public void StartFlags()
@@ -105,7 +99,7 @@ public sealed partial class GameState
 
         if (!picks.Remove(code))
         {
-            if (picks.Count >= FlagsMaxPicks) throw new GameException($"{FlagsMaxPicks} drapeaux maximum.");
+            if (picks.Count >= FlagsSettings.MaxPicks) throw new GameException($"{FlagsSettings.MaxPicks} drapeaux maximum.");
             picks.Add(code);
         }
     }
@@ -122,6 +116,17 @@ public sealed partial class GameState
             scores[id] = scores.GetValueOrDefault(id) + good;
         }
         Phase = Phase.FlagsRoundEnd;
+    }
+
+    /// <summary>
+    /// Change les règles de l'épreuve. Interdit pendant le défilé et la grille ;
+    /// les manches déjà jouées gardent leurs points.
+    /// </summary>
+    public void UpdateFlagsSettings(FlagsSettings settings)
+    {
+        if (Phase is Phase.FlagsShowing or Phase.FlagsPicking)
+            throw new GameException("Attends la fin de la manche pour changer les règles.");
+        FlagsSettings = settings.Normalized();
     }
 
     /// <summary>Après la dernière manche (ou un départage) : qui est dernier ?</summary>
@@ -171,43 +176,36 @@ public sealed partial class GameState
     }
 
     /// <summary>
-    /// Tire une manche : 10 drapeaux jamais vus dans l'épreuve, 5 d'entre eux dans la grille,
-    /// complétée par 20 pièges (des sosies en priorité) qui n'ont jamais été montrés.
+    /// Tire une manche au hasard (les drapeaux peuvent revenir d'une manche à l'autre) :
+    /// N drapeaux montrés, dont quelques-uns cachés dans la grille de 25, complétée par des pièges jamais montrés
+    /// dans cette manche (des sosies en priorité si l'option est active).
     /// </summary>
     private FlagsRound DrawFlagsRound(int number, bool tieBreak)
     {
-        var blocked = new HashSet<string>(_usedFlags.SelectMany(FlagCatalog.ConflictsWith));
+        var rules = FlagsSettings;
+        var blocked = new HashSet<string>();
         bool Free(string c) => !blocked.Contains(c);
-        void Take(string c)
-        {
-            _usedFlags.Add(c);
-            blocked.UnionWith(FlagCatalog.ConflictsWith(c));
-        }
-
-        // Si le catalogue s'épuise (beaucoup de départages), on repart de zéro.
-        if (FlagCatalog.Codes.Count(Free) < FlagsShown + FlagsGridSize)
-        {
-            _usedFlags.Clear();
-            blocked.Clear();
-        }
+        void Take(string c) => blocked.UnionWith(FlagCatalog.ConflictsWith(c));
 
         var shown = new List<string>();
         foreach (var c in FlagCatalog.Codes.OrderBy(_ => _random.Next()))
         {
-            if (shown.Count == FlagsShown) break;
+            if (shown.Count == rules.ShownCount) break;
             if (!Free(c)) continue;
             shown.Add(c);
             Take(c);
         }
 
-        var correct = shown.OrderBy(_ => _random.Next()).Take(FlagsInGrid).ToHashSet();
+        var correct = shown.OrderBy(_ => _random.Next()).Take(rules.CorrectCount).ToHashSet();
 
-        // Pièges : d'abord des sosies des drapeaux montrés, puis du hasard.
+        var decoyCount = FlagsSettings.GridSize - correct.Count;
+        var lookalikes = rules.Lookalikes
+            ? shown.SelectMany(FlagCatalog.LookalikesOf).Distinct().OrderBy(_ => _random.Next())
+            : Enumerable.Empty<string>();
         var decoys = new List<string>();
-        var lookalikes = shown.SelectMany(FlagCatalog.LookalikesOf).Distinct().OrderBy(_ => _random.Next());
         foreach (var c in lookalikes.Concat(FlagCatalog.Codes.OrderBy(_ => _random.Next())))
         {
-            if (decoys.Count == FlagsGridSize - FlagsInGrid) break;
+            if (decoys.Count == decoyCount) break;
             if (!Free(c)) continue;
             decoys.Add(c);
             Take(c);

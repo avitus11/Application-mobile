@@ -47,10 +47,9 @@ public class FlagsTests
     }
 
     [Fact]
-    public void Near_identical_flags_never_appear_in_the_same_round_and_flags_are_not_reused()
+    public void Near_identical_flags_never_appear_in_the_same_round()
     {
         var game = GameReadyForFlags(2);
-        var seen = new HashSet<string>();
         for (var r = 0; r < 3; r++)
         {
             PlayRound(game, []);
@@ -59,9 +58,48 @@ public class FlagsTests
             Assert.False(all.Contains("id") && all.Contains("mc"));
             Assert.False(all.Contains("td") && all.Contains("ro"));
             Assert.False(all.Contains("nl") && all.Contains("lu"));
-            Assert.Empty(round.Shown.Where(seen.Contains));
-            seen.UnionWith(all);
         }
+    }
+
+    [Fact]
+    public void Settings_change_the_next_round_and_are_kept_in_playable_bounds()
+    {
+        var game = GameReadyForFlags(2);
+        game.UpdateFlagsSettings(new FlagsSettings(FlagSeconds: 2.5, ShownCount: 6, CorrectCount: 4, MaxPicks: 4, Rounds: 2));
+        game.StartFlagsRound();
+
+        var round = game.FlagsRound!;
+        Assert.Equal(6, round.Shown.Count);
+        Assert.Equal(4, round.Correct.Count);
+        Assert.Equal(25, round.Grid.Count);
+        Assert.Equal(2.5, game.FlagsSettings.FlagSeconds);
+
+        // Pas de changement de règles pendant le défilé ou la grille.
+        Assert.Throws<GameException>(() => game.UpdateFlagsSettings(new FlagsSettings()));
+
+        game.StartFlagsPicking();
+        var grid = round.Grid;
+        for (var i = 0; i < 4; i++) game.ToggleFlag("p0", grid[i]);
+        Assert.Throws<GameException>(() => game.ToggleFlag("p0", grid[4]));
+
+        // Valeurs absurdes : ramenées dans les bornes, et jamais plus de bons drapeaux que de drapeaux montrés.
+        var weird = new FlagsSettings(FlagSeconds: 0.1, ShownCount: 4, CorrectCount: 9, MaxPicks: 0, PickSeconds: 1, Rounds: 9).Normalized();
+        Assert.Equal(0.5, weird.FlagSeconds);
+        Assert.Equal(4, weird.CorrectCount);
+        Assert.Equal(1, weird.MaxPicks);
+        Assert.Equal(FlagsSettings.MinPickSeconds, weird.PickSeconds);
+        Assert.Equal(FlagsSettings.MaxRounds, weird.Rounds);
+    }
+
+    [Fact]
+    public void Fewer_rounds_set_between_rounds_ends_the_event_sooner()
+    {
+        var game = GameReadyForFlags(2);
+        PlayRound(game, []);
+        Assert.True(game.HasNextFlagsRound);
+        game.UpdateFlagsSettings(game.FlagsSettings with { Rounds = 1 });
+        Assert.False(game.HasNextFlagsRound);
+        game.ShowFlagsResults();
     }
 
     [Fact]

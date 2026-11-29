@@ -51,7 +51,7 @@ import { Countdown } from '../../shared/countdown';
           <section class="message">
             <div class="emoji">🏳️</div>
             <h2>Épreuve des drapeaux</h2>
-            <p>10 drapeaux vont défiler sur la TV. Retiens-les bien !</p>
+            <p>Des drapeaux vont défiler sur la TV. Retiens-les bien !</p>
           </section>
         }
         @case ('FlagsShowing') {

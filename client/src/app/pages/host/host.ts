@@ -6,10 +6,11 @@ import { Countdown } from '../../shared/countdown';
 import { Leaderboard } from '../../shared/leaderboard';
 import { SynonymsHost } from './synonyms-host';
 import { FlagsHost } from './flags-host';
+import { FlagsSettingsPanel } from './flags-settings';
 
 @Component({
   selector: 'app-host',
-  imports: [Countdown, Leaderboard, SynonymsHost, FlagsHost],
+  imports: [Countdown, Leaderboard, SynonymsHost, FlagsHost, FlagsSettingsPanel],
   templateUrl: './host.html',
   styleUrl: './host.scss',
 })
@@ -24,6 +25,7 @@ export class Host implements OnInit {
   protected readonly connectedCount = computed(() => this.players().filter((p) => p.connected).length);
   protected readonly qrDataUrl = signal<string | null>(null);
   protected readonly confirmNewGame = signal(false);
+  protected readonly showFlagsSettings = signal(false);
   protected readonly isFlagsStage = computed(() => this.phase().startsWith('Flags'));
   protected readonly isSynonymsStage = computed(() => {
     const p = this.phase();

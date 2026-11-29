@@ -25,7 +25,9 @@ public sealed record FlagsHostDto(
     IReadOnlyList<FlagsPlayerDto> Participants,
     bool HasNextRound,
     IReadOnlyList<string> Losers,
-    string? EliminatedPseudo);
+    string? EliminatedPseudo,
+    FlagsSettings Settings,
+    bool CanEditSettings);
 
 public sealed record FlagsPlayerStateDto(
     int Round,

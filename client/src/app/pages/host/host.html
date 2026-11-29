@@ -128,6 +128,10 @@
       </div>
     }
 
+    @if (showFlagsSettings() && isFlagsStage() && s!.flags?.canEditSettings) {
+      <app-flags-settings [settings]="s!.flags!.settings" (closed)="showFlagsSettings.set(false)" />
+    }
+
     <!-- Barre de commandes de l'animateur -->
     <footer class="controls">
       <div class="main-actions">
@@ -193,6 +197,9 @@
         }
       </div>
       <div class="side-actions">
+        @if (isFlagsStage() && s!.flags?.canEditSettings) {
+          <button class="qp-btn ghost" (click)="showFlagsSettings.set(true)">⚙ Règles</button>
+        }
         <button class="qp-btn blue" (click)="toggleScores()">
           {{ s!.scoresVisible ? 'Masquer les scores' : 'Afficher les scores' }}
         </button>

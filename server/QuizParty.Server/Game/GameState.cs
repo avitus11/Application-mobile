@@ -59,9 +59,11 @@ public sealed partial class GameState
     private readonly List<Player> _players = [];
     private readonly Dictionary<string, int> _answers = [];
 
-    public GameState(string code, IReadOnlyList<QcmQuestion> questions, IReadOnlyList<string>? words = null, Random? random = null)
+    public GameState(string code, IReadOnlyList<QcmQuestion> questions, IReadOnlyList<string>? words = null,
+        Random? random = null, FlagsSettings? flagsSettings = null)
     {
         Code = code;
+        FlagsSettings = (flagsSettings ?? new FlagsSettings()).Normalized();
         Questions = questions;
         _random = random ?? Random.Shared;
         // Les mots sont mélangés une fois : chacun ne sort qu'une seule fois dans la partie.

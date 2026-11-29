@@ -1,0 +1,119 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+  background: rgb(10 2 30 / 0.8);
+  animation: fade 0.2s ease-out;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.panel {
+  width: min(760px, 100%);
+  max-height: 90dvh;
+  overflow: auto;
+  display: grid;
+  gap: 1.25rem;
+  background: var(--qp-bg-1);
+  animation: qp-pop 0.25s ease-out;
+
+  h2 {
+    font-size: 2rem;
+  }
+}
+
+.rows {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.07);
+}
+
+.text {
+  flex: 1;
+  display: grid;
+  gap: 0.15rem;
+
+  .label {
+    font-size: 1.2rem;
+    font-weight: 900;
+  }
+
+  .hint {
+    font-size: 0.95rem;
+    color: var(--qp-muted);
+  }
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  button {
+    width: 2.6rem;
+    height: 2.6rem;
+    border: 0;
+    border-radius: 50%;
+    background: var(--qp-yellow);
+    color: var(--qp-ink);
+    font: inherit;
+    font-size: 1.5rem;
+    font-weight: 900;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
+  }
+
+  .value {
+    min-width: 4.5rem;
+    text-align: center;
+    font-size: 1.5rem;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.toggle {
+  cursor: pointer;
+
+  input {
+    width: 1.6rem;
+    height: 1.6rem;
+    accent-color: var(--qp-green);
+    cursor: pointer;
+  }
+}
+
+.summary {
+  margin: 0;
+  color: var(--qp-muted);
+  font-weight: 700;
+}
+
+.actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+
+  .spacer {
+    flex: 1;
+  }
+}

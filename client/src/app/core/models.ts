@@ -15,6 +15,16 @@ export type Phase =
   | 'FlagsRoundEnd'
   | 'FlagsResults';
 
+export interface FlagsSettings {
+  flagSeconds: number;
+  shownCount: number;
+  correctCount: number;
+  maxPicks: number;
+  pickSeconds: number;
+  rounds: number;
+  lookalikes: boolean;
+}
+
 export interface FlagsHost {
   round: number;
   roundsTotal: number;
@@ -28,6 +38,8 @@ export interface FlagsHost {
   hasNextRound: boolean;
   losers: string[];
   eliminatedPseudo: string | null;
+  settings: FlagsSettings;
+  canEditSettings: boolean;
 }
 
 export interface FlagsPlayer {

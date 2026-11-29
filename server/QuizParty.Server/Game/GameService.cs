@@ -34,8 +34,11 @@ public sealed class GameService(
     private int SynonymsSeconds => config.GetValue("Quiz:SynonymsSeconds", 45);
 
     private int FlagsCountdownSeconds => config.GetValue("Quiz:FlagsCountdownSeconds", 3);
-    private double FlagSeconds => config.GetValue("Quiz:FlagSeconds", 1.0);
-    private int FlagsPickSeconds => config.GetValue("Quiz:FlagsPickSeconds", 60);
+
+    /// <summary>Règles de départ de l'épreuve des drapeaux (appsettings.json), modifiables ensuite depuis l'écran animateur.</summary>
+    private FlagsSettings DefaultFlagsSettings => new(
+        FlagSeconds: config.GetValue("Quiz:FlagSeconds", 1.0),
+        PickSeconds: config.GetValue("Quiz:FlagsPickSeconds", 60));
 
     private string ContentPath =>
         Path.GetFullPath(Path.Combine(env.ContentRootPath, config["Quiz:QcmPath"] ?? "../../content/qcm.json"));
@@ -53,7 +56,7 @@ public sealed class GameService(
             {
                 var content = QcmContent.Load(ContentPath);
                 var words = SynonymsContent.Load(SynonymsPath);
-                _game = new GameState(NewCode(), content.Questions, words);
+                _game = new GameState(NewCode(), content.Questions, words, flagsSettings: DefaultFlagsSettings);
                 _contentTitle = content.Title;
                 _contentError = null;
                 logger.LogInformation("Nouvelle partie {Code} : {Count} questions, {Words} mots",
@@ -128,8 +131,12 @@ public sealed class GameService(
     {
         g.StartFlagsRound();
         // Décompte + défilé ; la grille s'ouvre automatiquement à la fin (voir ExpireTimerAfter).
-        StartTimerFor(FlagsCountdownSeconds + GameState.FlagsShown * FlagSeconds);
+        StartTimerFor(FlagsCountdownSeconds + g.FlagsSettings.ShownCount * g.FlagsSettings.FlagSeconds);
     });
+
+    public Task UpdateFlagsSettings(FlagsSettings settings) => Mutate(g => g.UpdateFlagsSettings(settings));
+
+    public Task ResetFlagsSettings() => Mutate(g => g.UpdateFlagsSettings(DefaultFlagsSettings));
 
     public Task ShowFlagsResults() => Mutate(g => g.ShowFlagsResults());
 
@@ -366,10 +373,10 @@ public sealed class GameService(
         var showGrid = g.Phase is Phase.FlagsPicking or Phase.FlagsRoundEnd;
         return new FlagsHostDto(
             Round: round?.Number ?? 0,
-            RoundsTotal: GameState.FlagsRounds,
+            RoundsTotal: g.FlagsSettings.Rounds,
             IsTieBreak: g.FlagsInTieBreak,
             CountdownMs: FlagsCountdownSeconds * 1000,
-            FlagMs: (int)(FlagSeconds * 1000),
+            FlagMs: (int)(g.FlagsSettings.FlagSeconds * 1000),
             Shown: g.Phase == Phase.FlagsShowing ? round?.Shown : null,
             Grid: showGrid ? round?.Grid : null,
             Correct: g.Phase == Phase.FlagsRoundEnd ? round?.Correct.ToList() : null,
@@ -380,7 +387,9 @@ public sealed class GameService(
                 .ToList(),
             HasNextRound: g.HasNextFlagsRound,
             Losers: PseudosOf(g, g.Phase == Phase.FlagsResults ? g.FlagsLosers : []),
-            EliminatedPseudo: g.FindPlayer(g.FlagsEliminatedId)?.Pseudo);
+            EliminatedPseudo: g.FindPlayer(g.FlagsEliminatedId)?.Pseudo,
+            Settings: g.FlagsSettings,
+            CanEditSettings: g.Phase is not (Phase.FlagsShowing or Phase.FlagsPicking));
     }
 
     private static FlagsPlayerStateDto? FlagsPlayerOf(GameState g, Player player)
@@ -391,10 +400,10 @@ public sealed class GameService(
         var ended = g.Phase == Phase.FlagsRoundEnd;
         return new FlagsPlayerStateDto(
             Round: round?.Number ?? 0,
-            RoundsTotal: GameState.FlagsRounds,
+            RoundsTotal: g.FlagsSettings.Rounds,
             IsTieBreak: g.FlagsInTieBreak,
             Participant: g.FlagsParticipants.Contains(player.Id),
-            MaxPicks: GameState.FlagsMaxPicks,
+            MaxPicks: g.FlagsSettings.MaxPicks,
             Grid: showGrid ? round?.Grid : null,
             MyPicks: round?.Picks.GetValueOrDefault(player.Id)?.ToList() ?? [],
             Correct: ended ? round?.Correct.ToList() : null,
@@ -443,7 +452,7 @@ public sealed class GameService(
             _game.OnTimerExpired();
             // Fin du défilé : le chrono de la grille démarre tout de suite.
             if (before == Phase.FlagsShowing && _game.Phase == Phase.FlagsPicking)
-                StartTimerFor(FlagsPickSeconds);
+                StartTimerFor(_game.FlagsSettings.PickSeconds);
         }
         await Broadcast();
     }

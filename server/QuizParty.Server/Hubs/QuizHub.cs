@@ -34,6 +34,8 @@ public sealed class QuizHub(GameService game, IConfiguration config) : Hub
     public Task StartFlags() => Host(game.StartFlags);
     public Task StartFlagsRound() => Host(game.StartFlagsRound);
     public Task ShowFlagsResults() => Host(game.ShowFlagsResults);
+    public Task UpdateFlagsSettings(FlagsSettings settings) => Host(() => game.UpdateFlagsSettings(settings));
+    public Task ResetFlagsSettings() => Host(game.ResetFlagsSettings);
     public Task EliminateFlagsLoser() => Host(game.EliminateFlagsLoser);
 
     // ---------- Joueurs ----------

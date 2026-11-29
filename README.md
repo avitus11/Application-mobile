@@ -12,7 +12,7 @@ Application de quiz à jouer entre amis, dans la même pièce. L'écran animateu
 - **Duos** formés à partir du classement du QCM : 1er + dernier, 2e + avant-dernier… Avec un nombre impair de joueurs, celui du milieu rejoint le duo du 1er (trio). Les ex æquo sont départagés au hasard.
 - **Synonymes** : l'animateur choisit l'équipe qui joue. Le mot s'affiche uniquement sur le téléphone de celui qui fait deviner, avec un chrono de 45 s. Chaque membre de l'équipe fait deviner une fois. Mot trouvé = +1 point pour chaque membre ; mot passé = sans pénalité.
 
-- **Drapeaux (élimination)** : 3 manches. 10 drapeaux défilent sur la TV (1 s chacun, après un décompte de 3 s), puis une grille de 25 drapeaux s'ouvre sur les téléphones pendant 1 minute : 5 d'entre eux étaient dans le défilé. Jusqu'à 5 choix, +1 par bon drapeau, 0 pour une erreur. Le classement repart de zéro pour l'épreuve, et le dernier est éliminé. En cas d'égalité à la dernière place, une manche de départage se joue entre les ex æquo uniquement. Les éliminés passent en spectateurs.
+- **Drapeaux (élimination)** : 3 manches. 10 drapeaux défilent sur la TV (1 s chacun, après un décompte de 3 s), puis une grille de 25 drapeaux s'ouvre sur les téléphones pendant 1 minute : 5 d'entre eux étaient dans le défilé. Jusqu'à 5 choix, +1 par bon drapeau, 0 pour une erreur. Le classement repart de zéro pour l'épreuve, et le dernier est éliminé. En cas d'égalité à la dernière place, une manche de départage se joue entre les ex æquo uniquement. Les éliminés passent en spectateurs. Les drapeaux sont tirés au hasard à chaque manche (ils peuvent revenir). Le bouton **⚙ Règles** permet d'ajuster l'épreuve entre deux manches : temps par drapeau, nombre de drapeaux qui défilent, bons drapeaux dans la grille, choix max, temps pour choisir, nombre de manches, pièges ressemblants.
 
 À venir : tableau final, sons.
 
@@ -78,8 +78,8 @@ Les fichiers sont relus à chaque **Nouvelle partie** : pas besoin de redémarre
 | `Quiz:SynonymsPath` | Chemin du fichier de mots |
 | `Quiz:SynonymsSeconds` | Durée d'un tour de Synonymes (45 par défaut) |
 | `Quiz:FlagsCountdownSeconds` | Décompte avant le défilé des drapeaux (3 par défaut) |
-| `Quiz:FlagSeconds` | Durée d'affichage de chaque drapeau (1 par défaut) |
-| `Quiz:FlagsPickSeconds` | Temps pour choisir dans la grille (60 par défaut) |
+| `Quiz:FlagSeconds` | Durée d'affichage de chaque drapeau au départ (1 par défaut, modifiable en partie avec ⚙ Règles) |
+| `Quiz:FlagsPickSeconds` | Temps pour choisir dans la grille au départ (60 par défaut, modifiable en partie avec ⚙ Règles) |
 | `Quiz:PublicUrl` | À renseigner (ex. `http://192.168.1.20:5000`) si le QR code affiche une mauvaise adresse IP |
 | `Quiz:AllowRemoteHost` | `true` pour ouvrir l'écran animateur depuis un autre appareil |
 

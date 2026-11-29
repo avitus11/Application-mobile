@@ -14,10 +14,10 @@ import { Countdown } from '../../shared/countdown';
         <section class="stage">
           <h1 class="qp-logo title">Drapeaux</h1>
           <ol class="rules">
-            <li><strong>10 drapeaux</strong> défilent à toute vitesse sur la TV.</li>
-            <li>Une grille de <strong>25 drapeaux</strong> apparaît sur vos téléphones : <strong>5</strong> étaient dans le défilé.</li>
-            <li>Jusqu’à <strong>5 choix</strong>, <strong>1 minute</strong>. Bon drapeau = 1 point, erreur = 0.</li>
-            <li><strong>{{ f.roundsTotal }} manches</strong>. Classement remis à zéro : <strong>le dernier est éliminé</strong>.</li>
+            <li><strong>{{ f.settings.shownCount }} drapeaux</strong> défilent sur la TV ({{ format(f.settings.flagSeconds) }} s chacun).</li>
+            <li>Une grille de <strong>25 drapeaux</strong> apparaît sur vos téléphones : <strong>{{ f.settings.correctCount }}</strong> étaient dans le défilé.</li>
+            <li>Jusqu’à <strong>{{ f.settings.maxPicks }} choix</strong>, <strong>{{ f.settings.pickSeconds }} s</strong>. Bon drapeau = 1 point, erreur = 0.</li>
+            <li><strong>{{ f.roundsTotal }} manche{{ f.roundsTotal > 1 ? 's' : '' }}</strong>. Classement remis à zéro : <strong>le dernier est éliminé</strong>.</li>
           </ol>
           <ul class="chips">
             @for (p of f.participants; track p.id) {
@@ -73,7 +73,7 @@ import { Countdown } from '../../shared/countdown';
             @if (s.phase === 'FlagsPicking') {
               <app-countdown [timer]="s.timer" size="big" />
             } @else {
-              <p class="muted">Les 5 drapeaux à retrouver</p>
+              <p class="muted">Les {{ f.correct?.length }} drapeaux à retrouver</p>
             }
             <div class="grid" [class.ended]="s.phase === 'FlagsRoundEnd'">
               @for (c of f.grid; track c) {
@@ -85,7 +85,7 @@ import { Countdown } from '../../shared/countdown';
             @if (s.phase === 'FlagsPicking') {
               <ul class="chips picks">
                 @for (p of f.participants; track p.id) {
-                  <li [class.full]="p.picks >= 5">{{ p.pseudo }} · {{ p.picks }}/5</li>
+                  <li [class.full]="p.picks >= f.settings.maxPicks">{{ p.pseudo }} · {{ p.picks }}/{{ f.settings.maxPicks }}</li>
                 }
               </ul>
             }
@@ -111,6 +111,10 @@ export class FlagsHost {
     if (elapsed < f.countdownMs) return -Math.ceil((f.countdownMs - elapsed) / 1000);
     return Math.floor((elapsed - f.countdownMs) / f.flagMs);
   });
+
+  protected format(n: number): string {
+    return Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ',');
+  }
 
   protected readonly currentFlag = computed(() => this.state().flags?.shown?.[this.slide()] ?? null);
 
