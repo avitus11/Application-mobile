@@ -31,6 +31,10 @@ public sealed class QuizHub(GameService game, IConfiguration config) : Hub
     public Task StartTurn() => Host(game.StartTurn);
     public Task WordFound(int wordSeq) => Host(() => game.WordFound(wordSeq));
     public Task WordPassed(int wordSeq) => Host(() => game.WordPassed(wordSeq));
+    public Task StartFlags() => Host(game.StartFlags);
+    public Task StartFlagsRound() => Host(game.StartFlagsRound);
+    public Task ShowFlagsResults() => Host(game.ShowFlagsResults);
+    public Task EliminateFlagsLoser() => Host(game.EliminateFlagsLoser);
 
     // ---------- Joueurs ----------
 
@@ -41,6 +45,9 @@ public sealed class QuizHub(GameService game, IConfiguration config) : Hub
     public PlayerStateDto GetPlayerState() => game.GetPlayerState(Context.ConnectionId);
 
     public Task Answer(int choice) => Wrap(() => game.Answer(Context.ConnectionId, choice));
+
+    /// <summary>Coche / décoche un drapeau de la grille.</summary>
+    public Task ToggleFlag(string code) => Wrap(() => game.ToggleFlag(Context.ConnectionId, code));
 
     /// <summary>Trouvé / Passer depuis le téléphone de celui qui fait deviner.</summary>
     public Task GiverWord(int wordSeq, bool found) => Wrap(() => game.PlayerWord(Context.ConnectionId, wordSeq, found));

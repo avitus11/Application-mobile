@@ -140,6 +140,8 @@ public sealed partial class GameState
     {
         if (Phase == Phase.Question) Lock();
         else if (Phase == Phase.SynonymsRunning) EndTurn();
+        else if (Phase == Phase.FlagsShowing) StartFlagsPicking();
+        else if (Phase == Phase.FlagsPicking) EndFlagsPicking();
     }
 
     private bool IsCurrentWord(int wordSeq) =>

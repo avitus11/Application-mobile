@@ -22,6 +22,16 @@ public enum Phase
     SynonymsRunning,
     /// <summary>Synonymes : fin du tour, bilan des mots trouvés.</summary>
     SynonymsTurnEnd,
+    /// <summary>Drapeaux : présentation de l'épreuve, classement remis à zéro.</summary>
+    FlagsIntro,
+    /// <summary>Drapeaux : décompte puis défilé des 10 drapeaux sur la TV.</summary>
+    FlagsShowing,
+    /// <summary>Drapeaux : la grille de 25 est ouverte, les joueurs choisissent.</summary>
+    FlagsPicking,
+    /// <summary>Drapeaux : correction de la manche.</summary>
+    FlagsRoundEnd,
+    /// <summary>Drapeaux : résultat de l'épreuve, élimination du dernier.</summary>
+    FlagsResults,
 }
 
 public sealed class Player(string id, string pseudo)
@@ -30,6 +40,8 @@ public sealed class Player(string id, string pseudo)
     public string Pseudo { get; } = pseudo;
     public int Score { get; set; }
     public bool Connected { get; set; } = true;
+    /// <summary>Éliminé lors d'une épreuve : il suit la suite en spectateur.</summary>
+    public bool Eliminated { get; set; }
 }
 
 public sealed record RankingEntry(int Rank, string PlayerId, string Pseudo, int Score);
@@ -92,6 +104,9 @@ public sealed partial class GameState
         _players.RemoveAll(p => p.Id == id);
         _answers.Remove(id);
         foreach (var team in _teams) team.MemberIds.Remove(id);
+        _flagsParticipants.Remove(id);
+        _flagScores.Remove(id);
+        _tieScores.Remove(id);
     }
 
     /// <summary>Affiche la question suivante et ouvre les réponses.</summary>

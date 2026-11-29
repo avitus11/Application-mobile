@@ -8,7 +8,43 @@ export type Phase =
   | 'SynonymsIdle'
   | 'SynonymsReady'
   | 'SynonymsRunning'
-  | 'SynonymsTurnEnd';
+  | 'SynonymsTurnEnd'
+  | 'FlagsIntro'
+  | 'FlagsShowing'
+  | 'FlagsPicking'
+  | 'FlagsRoundEnd'
+  | 'FlagsResults';
+
+export interface FlagsHost {
+  round: number;
+  roundsTotal: number;
+  isTieBreak: boolean;
+  countdownMs: number;
+  flagMs: number;
+  shown: string[] | null;
+  grid: string[] | null;
+  correct: string[] | null;
+  participants: { id: string; pseudo: string; picks: number }[];
+  hasNextRound: boolean;
+  losers: string[];
+  eliminatedPseudo: string | null;
+}
+
+export interface FlagsPlayer {
+  round: number;
+  roundsTotal: number;
+  isTieBreak: boolean;
+  participant: boolean;
+  maxPicks: number;
+  grid: string[] | null;
+  myPicks: string[];
+  correct: string[] | null;
+  myRoundScore: number | null;
+  losers: string[];
+  eliminatedPseudo: string | null;
+}
+
+export const flagUrl = (code: string) => `flags/${code}.svg`;
 
 export interface TeamMember {
   id: string;
@@ -59,6 +95,7 @@ export interface HostPlayer {
   pseudo: string;
   connected: boolean;
   hasAnswered: boolean;
+  eliminated: boolean;
 }
 
 export interface HostState {
@@ -82,6 +119,7 @@ export interface HostState {
   word: string | null;
   wordsLeft: number;
   allTurnsDone: boolean;
+  flags: FlagsHost | null;
 }
 
 export interface PlayerState {
@@ -100,6 +138,8 @@ export interface PlayerState {
   turn: TurnDto | null;
   role: 'giver' | 'guesser' | 'spectator' | null;
   word: string | null;
+  eliminated: boolean;
+  flags: FlagsPlayer | null;
 }
 
 export interface JoinResult {

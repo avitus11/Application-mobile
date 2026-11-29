@@ -12,7 +12,9 @@ Application de quiz à jouer entre amis, dans la même pièce. L'écran animateu
 - **Duos** formés à partir du classement du QCM : 1er + dernier, 2e + avant-dernier… Avec un nombre impair de joueurs, celui du milieu rejoint le duo du 1er (trio). Les ex æquo sont départagés au hasard.
 - **Synonymes** : l'animateur choisit l'équipe qui joue. Le mot s'affiche uniquement sur le téléphone de celui qui fait deviner, avec un chrono de 45 s. Chaque membre de l'équipe fait deviner une fois. Mot trouvé = +1 point pour chaque membre ; mot passé = sans pénalité.
 
-À venir : épreuves d'élimination, tableau final, sons.
+- **Drapeaux (élimination)** : 3 manches. 10 drapeaux défilent sur la TV (1 s chacun, après un décompte de 3 s), puis une grille de 25 drapeaux s'ouvre sur les téléphones pendant 1 minute : 5 d'entre eux étaient dans le défilé. Jusqu'à 5 choix, +1 par bon drapeau, 0 pour une erreur. Le classement repart de zéro pour l'épreuve, et le dernier est éliminé. En cas d'égalité à la dernière place, une manche de départage se joue entre les ex æquo uniquement. Les éliminés passent en spectateurs.
+
+À venir : tableau final, sons.
 
 ## Prérequis
 
@@ -38,7 +40,8 @@ Joueurs (même Wi-Fi)         : http://192.168.x.x:5000/play
 3. **Lancer le QCM** → **Lancer le chrono** (les réponses se bloquent à la fin des 15 s) → **Révéler la réponse** → **Question suivante**.
 4. **Terminer le QCM** → **Former les duos** → **Passer aux Synonymes**.
 5. Clique sur une équipe → **C'est parti !**. « Trouvé ✓ » et « Passer » se font depuis le téléphone de celui qui fait deviner ou depuis ton écran. Pour vérifier un mot sans le montrer à la salle, garde le doigt sur « Maintenir pour voir le mot ».
-6. **Afficher les scores** montre le classement sur la TV et sur les téléphones, au moment que tu choisis.
+6. **Épreuve Drapeaux** (accessible après le QCM ou depuis la liste des équipes des Synonymes) → **Lancer la manche** ×3 → **Voir qui est éliminé** → **Éliminer…** (ou **Manche de départage** en cas d'égalité).
+7. **Afficher les scores** montre le classement sur la TV et sur les téléphones, au moment que tu choisis.
 
 > **Pare-feu Windows** : au premier lancement, Windows demande d'autoriser `QuizParty.Server`. Accepte pour les **réseaux privés**, et vérifie que le Wi-Fi de la maison est bien déclaré comme réseau privé. Sans ça, les téléphones ne peuvent pas se connecter.
 
@@ -74,6 +77,9 @@ Les fichiers sont relus à chaque **Nouvelle partie** : pas besoin de redémarre
 | `Quiz:TimerSeconds` | Durée du chrono, la même pour toutes les questions (15 par défaut) |
 | `Quiz:SynonymsPath` | Chemin du fichier de mots |
 | `Quiz:SynonymsSeconds` | Durée d'un tour de Synonymes (45 par défaut) |
+| `Quiz:FlagsCountdownSeconds` | Décompte avant le défilé des drapeaux (3 par défaut) |
+| `Quiz:FlagSeconds` | Durée d'affichage de chaque drapeau (1 par défaut) |
+| `Quiz:FlagsPickSeconds` | Temps pour choisir dans la grille (60 par défaut) |
 | `Quiz:PublicUrl` | À renseigner (ex. `http://192.168.1.20:5000`) si le QR code affiche une mauvaise adresse IP |
 | `Quiz:AllowRemoteHost` | `true` pour ouvrir l'écran animateur depuis un autre appareil |
 
@@ -88,6 +94,7 @@ dotnet test                                     # tests du serveur
 Organisation :
 
 - `server/QuizParty.Server` : ASP.NET Core + SignalR. La logique du jeu est dans `Game/GameState.cs` et `Game/GameState.Synonyms.cs` (sans réseau, testable) ; `GameService` gère le chrono et la diffusion, et `Hubs/QuizHub` sert de point d'entrée temps réel.
-- `server/QuizParty.Tests` : tests xUnit (inscription, points, classement, duos, Synonymes, validation du JSON).
+- `server/QuizParty.Tests` : tests xUnit (inscription, points, classement, duos, Synonymes, Drapeaux et éliminations, validation du JSON).
 - `client` : Angular (signals), avec trois pages : `/` accueil, `/host` animateur, `/play` joueur.
-- `content` : les questions.
+- `content` : les questions et les mots.
+- `client/public/flags` : les 195 drapeaux nationaux (193 pays de l'ONU, Vatican, Palestine), issus du paquet [flag-icons](https://github.com/lipis/flag-icons) sous licence MIT. Les drapeaux quasi identiques (Indonésie/Monaco, Tchad/Roumanie, Pays-Bas/Luxembourg) ne tombent jamais dans la même manche ; les drapeaux qui se ressemblent servent de pièges en priorité (`Game/FlagCatalog.cs`).

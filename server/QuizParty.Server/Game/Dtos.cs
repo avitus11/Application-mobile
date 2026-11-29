@@ -10,7 +10,37 @@ public sealed record TeamDto(int Number, IReadOnlyList<TeamMemberDto> Members, i
 
 public sealed record TurnDto(int TeamNumber, string GiverId, string GiverPseudo, IReadOnlyList<string> Guessers, int Found, int Passed, int WordSeq, int Seconds);
 
-public sealed record HostPlayerDto(string Id, string Pseudo, bool Connected, bool HasAnswered);
+public sealed record FlagsPlayerDto(string Id, string Pseudo, int Picks);
+
+public sealed record FlagsHostDto(
+    int Round,
+    int RoundsTotal,
+    bool IsTieBreak,
+    int CountdownMs,
+    int FlagMs,
+    /// <summary>Les 10 drapeaux du défilé : seulement pendant le défilé, et seulement pour la TV.</summary>
+    IReadOnlyList<string>? Shown,
+    IReadOnlyList<string>? Grid,
+    IReadOnlyList<string>? Correct,
+    IReadOnlyList<FlagsPlayerDto> Participants,
+    bool HasNextRound,
+    IReadOnlyList<string> Losers,
+    string? EliminatedPseudo);
+
+public sealed record FlagsPlayerStateDto(
+    int Round,
+    int RoundsTotal,
+    bool IsTieBreak,
+    bool Participant,
+    int MaxPicks,
+    IReadOnlyList<string>? Grid,
+    IReadOnlyList<string> MyPicks,
+    IReadOnlyList<string>? Correct,
+    int? MyRoundScore,
+    IReadOnlyList<string> Losers,
+    string? EliminatedPseudo);
+
+public sealed record HostPlayerDto(string Id, string Pseudo, bool Connected, bool HasAnswered, bool Eliminated);
 
 public sealed record HostStateDto(
     bool HasGame,
@@ -32,7 +62,8 @@ public sealed record HostStateDto(
     TurnDto? Turn,
     string? Word,
     int WordsLeft,
-    bool AllTurnsDone);
+    bool AllTurnsDone,
+    FlagsHostDto? Flags);
 
 public sealed record PlayerStateDto(
     bool Joined,
@@ -51,6 +82,8 @@ public sealed record PlayerStateDto(
     /// <summary>"giver", "guesser" ou "spectator" pendant un tour de Synonymes.</summary>
     string? Role,
     /// <summary>Le mot à faire deviner : envoyé uniquement au joueur qui fait deviner.</summary>
-    string? Word);
+    string? Word,
+    bool Eliminated,
+    FlagsPlayerStateDto? Flags);
 
 public sealed record JoinResult(bool Ok, string? PlayerId, string? Error);

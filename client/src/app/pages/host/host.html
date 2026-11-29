@@ -27,11 +27,15 @@
         <span class="progress">Question {{ q.index + 1 }} / {{ q.count }}</span>
       } @else if (isSynonymsStage()) {
         <span class="progress">Épreuve 2 · Synonymes</span>
+      } @else if (isFlagsStage()) {
+        <span class="progress">Élimination · Drapeaux</span>
       }
     </header>
 
     @if (isSynonymsStage()) {
       <app-synonyms-host [state]="s!" />
+    } @else if (isFlagsStage()) {
+      <app-flags-host [state]="s!" />
     } @else {
     @switch (phase()) {
       <!-- Salon : on attend les joueurs -->
@@ -146,6 +150,31 @@
           }
           @case ('Finished') {
             <button class="qp-btn green" (click)="hub.call('FormTeams')" [disabled]="players().length < 2">Former les duos</button>
+            <button class="qp-btn ghost" (click)="hub.call('StartFlags')">Épreuve Drapeaux</button>
+          }
+          @case ('SynonymsIdle') {
+            <button class="qp-btn" [class.ghost]="!s!.allTurnsDone" [class.green]="s!.allTurnsDone" (click)="hub.call('StartFlags')">
+              Épreuve Drapeaux
+            </button>
+          }
+          @case ('FlagsIntro') {
+            <button class="qp-btn pink" (click)="hub.call('StartFlagsRound')">Lancer la manche 1</button>
+          }
+          @case ('FlagsRoundEnd') {
+            @if (s!.flags?.hasNextRound) {
+              <button class="qp-btn pink" (click)="hub.call('StartFlagsRound')">Lancer la manche {{ (s!.flags?.round ?? 0) + 1 }}</button>
+            } @else {
+              <button class="qp-btn green" (click)="hub.call('ShowFlagsResults')">Voir qui est éliminé</button>
+            }
+          }
+          @case ('FlagsResults') {
+            @if (s!.flags?.eliminatedPseudo) {
+              <button class="qp-btn ghost" (click)="hub.call('StartFlags')">Rejouer l’épreuve Drapeaux</button>
+            } @else if (s!.flags?.losers?.length === 1) {
+              <button class="qp-btn danger" (click)="hub.call('EliminateFlagsLoser')">Éliminer {{ s!.flags?.losers?.[0] }}</button>
+            } @else {
+              <button class="qp-btn pink" (click)="hub.call('StartFlagsRound')">Manche de départage</button>
+            }
           }
           @case ('Duos') {
             <button class="qp-btn green" (click)="hub.call('StartSynonyms')">Passer aux Synonymes</button>

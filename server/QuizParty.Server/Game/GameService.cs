@@ -33,6 +33,10 @@ public sealed class GameService(
     /// <summary>Durée d'un tour de Synonymes (45 s par défaut).</summary>
     private int SynonymsSeconds => config.GetValue("Quiz:SynonymsSeconds", 45);
 
+    private int FlagsCountdownSeconds => config.GetValue("Quiz:FlagsCountdownSeconds", 3);
+    private double FlagSeconds => config.GetValue("Quiz:FlagSeconds", 1.0);
+    private int FlagsPickSeconds => config.GetValue("Quiz:FlagsPickSeconds", 60);
+
     private string ContentPath =>
         Path.GetFullPath(Path.Combine(env.ContentRootPath, config["Quiz:QcmPath"] ?? "../../content/qcm.json"));
 
@@ -112,6 +116,32 @@ public sealed class GameService(
         });
     });
 
+    // ---------- Drapeaux ----------
+
+    public Task StartFlags() => Mutate(g =>
+    {
+        CancelTimer();
+        g.StartFlags();
+    });
+
+    public Task StartFlagsRound() => Mutate(g =>
+    {
+        g.StartFlagsRound();
+        // Décompte + défilé ; la grille s'ouvre automatiquement à la fin (voir ExpireTimerAfter).
+        StartTimerFor(FlagsCountdownSeconds + GameState.FlagsShown * FlagSeconds);
+    });
+
+    public Task ShowFlagsResults() => Mutate(g => g.ShowFlagsResults());
+
+    public Task EliminateFlagsLoser() => Mutate(g => g.EliminateFlagsLoser());
+
+    public Task ToggleFlag(string connectionId, string code) => Mutate(g =>
+    {
+        if (!_playerByConnection.TryGetValue(connectionId, out var playerId))
+            throw new GameException("Tu n'as pas rejoint la partie.");
+        g.ToggleFlag(playerId, code);
+    });
+
     private void AfterWord(GameState g, Action action)
     {
         action();
@@ -119,7 +149,7 @@ public sealed class GameService(
         if (g.Phase != Phase.SynonymsRunning) CancelTimer();
     }
 
-    private void StartTimerFor(int seconds)
+    private void StartTimerFor(double seconds)
     {
         var duration = TimeSpan.FromSeconds(seconds);
         var token = ++_timerToken;
@@ -245,7 +275,7 @@ public sealed class GameService(
         if (g is null)
         {
             return new HostStateDto(false, null, null, null, _contentError, nameof(Phase.Lobby), [], null, null, null, 0,
-                null, false, false, null, [], null, null, 0, false);
+                null, false, false, null, [], null, null, 0, false, null);
         }
 
         var revealed = g.Phase == Phase.Reveal;
@@ -256,7 +286,7 @@ public sealed class GameService(
             ContentTitle: _contentTitle,
             ContentError: null,
             Phase: g.Phase.ToString(),
-            Players: g.Players.Select(p => new HostPlayerDto(p.Id, p.Pseudo, p.Connected, g.Answers.ContainsKey(p.Id))).ToList(),
+            Players: g.Players.Select(p => new HostPlayerDto(p.Id, p.Pseudo, p.Connected, g.Answers.ContainsKey(p.Id), p.Eliminated)).ToList(),
             Question: QuestionOf(g),
             CorrectAnswer: revealed ? g.CurrentQuestion?.Answer : null,
             Distribution: revealed ? g.AnswerDistribution() : null,
@@ -265,13 +295,14 @@ public sealed class GameService(
             HasNextQuestion: g.HasNextQuestion,
             ScoresVisible: g.ScoresVisible,
             // Le classement n'est envoyé que s'il est révélé : rien à espionner côté navigateur.
-            Ranking: g.ScoresVisible ? g.Ranking() : null,
+            Ranking: g.ScoresVisible ? RankingOf(g) : null,
             Teams: g.Teams.Select(t => TeamOf(g, t)).ToList(),
             Turn: TurnOf(g),
             // Le mot part vers l'écran animateur pour qu'il puisse vérifier en cas de doute (il reste masqué à l'écran).
             Word: g.Phase == Phase.SynonymsRunning ? g.Turn?.Word : null,
             WordsLeft: g.WordsLeft,
-            AllTurnsDone: g.AllTurnsDone);
+            AllTurnsDone: g.AllTurnsDone,
+            Flags: FlagsHostOf(g));
     }
 
     private static TeamDto TeamOf(GameState g, Team t) => new(
@@ -299,7 +330,7 @@ public sealed class GameService(
         var player = g?.FindPlayer(playerId);
         if (g is null || player is null)
             return new PlayerStateDto(false, g?.Code, null, null, nameof(Phase.Lobby), null, null, null, null, false, null,
-                null, null, null, null);
+                null, null, null, null, false, null);
 
         int? myAnswer = g.Answers.TryGetValue(player.Id, out var a) ? a : null;
         return new PlayerStateDto(
@@ -313,12 +344,67 @@ public sealed class GameService(
             CorrectAnswer: g.Phase == Phase.Reveal ? g.CurrentQuestion?.Answer : null,
             Timer: TimerOf(),
             ScoresVisible: g.ScoresVisible,
-            Ranking: g.ScoresVisible ? g.Ranking() : null,
+            Ranking: g.ScoresVisible ? RankingOf(g) : null,
             MyTeam: g.TeamOf(player.Id) is { } team ? TeamOf(g, team) : null,
             Turn: TurnOf(g),
             Role: RoleOf(g, player.Id),
-            Word: g.Phase == Phase.SynonymsRunning && g.Turn?.GiverId == player.Id ? g.Turn.Word : null);
+            Word: g.Phase == Phase.SynonymsRunning && g.Turn?.GiverId == player.Id ? g.Turn.Word : null,
+            Eliminated: player.Eliminated,
+            Flags: FlagsPlayerOf(g, player));
     }
+
+    private static bool IsFlagsPhase(GameState g) =>
+        g.Phase is Phase.FlagsIntro or Phase.FlagsShowing or Phase.FlagsPicking or Phase.FlagsRoundEnd or Phase.FlagsResults;
+
+    /// <summary>Pendant l'épreuve des drapeaux, le classement affiché est celui de l'épreuve (reparti de zéro).</summary>
+    private static IReadOnlyList<RankingEntry> RankingOf(GameState g) => IsFlagsPhase(g) ? g.FlagsRanking() : g.Ranking();
+
+    private FlagsHostDto? FlagsHostOf(GameState g)
+    {
+        if (!IsFlagsPhase(g)) return null;
+        var round = g.FlagsRound;
+        var showGrid = g.Phase is Phase.FlagsPicking or Phase.FlagsRoundEnd;
+        return new FlagsHostDto(
+            Round: round?.Number ?? 0,
+            RoundsTotal: GameState.FlagsRounds,
+            IsTieBreak: g.FlagsInTieBreak,
+            CountdownMs: FlagsCountdownSeconds * 1000,
+            FlagMs: (int)(FlagSeconds * 1000),
+            Shown: g.Phase == Phase.FlagsShowing ? round?.Shown : null,
+            Grid: showGrid ? round?.Grid : null,
+            Correct: g.Phase == Phase.FlagsRoundEnd ? round?.Correct.ToList() : null,
+            Participants: g.FlagsParticipants
+                .Select(id => g.FindPlayer(id))
+                .Where(p => p is not null)
+                .Select(p => new FlagsPlayerDto(p!.Id, p.Pseudo, round?.Picks.GetValueOrDefault(p.Id)?.Count ?? 0))
+                .ToList(),
+            HasNextRound: g.HasNextFlagsRound,
+            Losers: PseudosOf(g, g.Phase == Phase.FlagsResults ? g.FlagsLosers : []),
+            EliminatedPseudo: g.FindPlayer(g.FlagsEliminatedId)?.Pseudo);
+    }
+
+    private static FlagsPlayerStateDto? FlagsPlayerOf(GameState g, Player player)
+    {
+        if (!IsFlagsPhase(g)) return null;
+        var round = g.FlagsRound;
+        var showGrid = g.Phase is Phase.FlagsPicking or Phase.FlagsRoundEnd;
+        var ended = g.Phase == Phase.FlagsRoundEnd;
+        return new FlagsPlayerStateDto(
+            Round: round?.Number ?? 0,
+            RoundsTotal: GameState.FlagsRounds,
+            IsTieBreak: g.FlagsInTieBreak,
+            Participant: g.FlagsParticipants.Contains(player.Id),
+            MaxPicks: GameState.FlagsMaxPicks,
+            Grid: showGrid ? round?.Grid : null,
+            MyPicks: round?.Picks.GetValueOrDefault(player.Id)?.ToList() ?? [],
+            Correct: ended ? round?.Correct.ToList() : null,
+            MyRoundScore: ended && round!.Results.TryGetValue(player.Id, out var score) ? score : null,
+            Losers: PseudosOf(g, g.Phase == Phase.FlagsResults ? g.FlagsLosers : []),
+            EliminatedPseudo: g.FindPlayer(g.FlagsEliminatedId)?.Pseudo);
+    }
+
+    private static IReadOnlyList<string> PseudosOf(GameState g, IEnumerable<string> ids) =>
+        ids.Select(id => g.FindPlayer(id)?.Pseudo).OfType<string>().ToList();
 
     private static string? RoleOf(GameState g, string playerId)
     {
@@ -353,7 +439,11 @@ public sealed class GameService(
         {
             if (token != _timerToken || _game is null) return;
             _timerEndsAt = null;
+            var before = _game.Phase;
             _game.OnTimerExpired();
+            // Fin du défilé : le chrono de la grille démarre tout de suite.
+            if (before == Phase.FlagsShowing && _game.Phase == Phase.FlagsPicking)
+                StartTimerFor(FlagsPickSeconds);
         }
         await Broadcast();
     }

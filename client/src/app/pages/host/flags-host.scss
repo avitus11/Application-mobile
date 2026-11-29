@@ -1,0 +1,200 @@
+:host {
+  flex: 1;
+  display: flex;
+}
+
+.stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+  text-align: center;
+}
+
+.title {
+  font-size: clamp(3rem, 6vw, 5rem);
+}
+
+.muted {
+  margin: 0;
+  color: var(--qp-muted);
+  font-size: 1.4rem;
+
+  &.big {
+    font-size: 2rem;
+    font-weight: 800;
+  }
+}
+
+.rules {
+  margin: 0;
+  padding: 1.5rem 2rem 1.5rem 3.5rem;
+  max-width: 900px;
+  display: grid;
+  gap: 0.75rem;
+  text-align: left;
+  font-size: 1.5rem;
+  border-radius: var(--qp-radius);
+  background: rgb(255 255 255 / 0.08);
+
+  strong {
+    color: var(--qp-yellow);
+  }
+}
+
+.chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+
+  li {
+    padding: 0.4rem 1rem;
+    border-radius: 999px;
+    background: var(--qp-violet);
+    font-size: 1.2rem;
+    font-weight: 900;
+  }
+
+  &.picks li {
+    background: rgb(255 255 255 / 0.1);
+    color: var(--qp-muted);
+
+    &.full {
+      background: var(--qp-green);
+      color: var(--qp-ink);
+    }
+  }
+}
+
+.round-label {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 900;
+  color: var(--qp-yellow);
+}
+
+// ---------- Défilé ----------
+
+.showing {
+  justify-content: center;
+}
+
+.count {
+  font-size: 14rem;
+  font-weight: 900;
+  line-height: 1;
+  animation: qp-pop 0.4s ease-out;
+}
+
+.big-flag {
+  width: min(70vw, 900px);
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 1.25rem;
+  box-shadow: 0 14px 40px rgb(0 0 0 / 0.5);
+  animation: flash-in 0.15s ease-out;
+}
+
+@keyframes flash-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+.dots {
+  display: flex;
+  gap: 0.6rem;
+
+  i {
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.2);
+
+    &.on {
+      background: var(--qp-yellow);
+    }
+  }
+}
+
+.go {
+  margin: 0;
+  font-size: 5rem;
+  font-weight: 900;
+  animation: qp-pop 0.4s ease-out;
+}
+
+// ---------- Grille ----------
+
+app-countdown {
+  width: min(100%, 900px);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.9rem;
+  // La grille entière doit tenir au-dessus de la barre de commandes, quelle que soit la hauteur de l'écran.
+  width: min(100%, 1000px, calc((100dvh - 400px) * 1.3));
+}
+
+.cell {
+  border-radius: 0.6rem;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  box-shadow: 0 5px 0 rgb(0 0 0 / 0.3);
+  transition: opacity 0.4s, transform 0.4s, outline-color 0.4s;
+  outline: 5px solid transparent;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+}
+
+.ended .cell {
+  opacity: 0.25;
+
+  &.correct {
+    opacity: 1;
+    transform: scale(1.06);
+    outline-color: var(--qp-green);
+  }
+}
+
+// ---------- Résultat ----------
+
+.verdict {
+  flex: 1;
+  display: grid;
+  place-content: center;
+  gap: 1rem;
+  font-size: 2.4rem;
+  font-weight: 900;
+  animation: qp-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  .name {
+    font-size: clamp(4rem, 9vw, 7.5rem);
+    line-height: 1;
+    color: var(--qp-yellow);
+  }
+
+  &.out .name {
+    color: var(--qp-red);
+    text-decoration: line-through;
+    text-decoration-thickness: 0.08em;
+  }
+
+  &.tie .name {
+    font-size: clamp(3rem, 6vw, 5rem);
+    color: var(--qp-pink);
+  }
+}

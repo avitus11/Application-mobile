@@ -36,6 +36,9 @@
   } @else {
     <header class="me">
       <span class="pseudo">{{ s!.pseudo }}</span>
+      @if (s!.eliminated) {
+        <span class="out">Spectateur</span>
+      }
       @if (s!.question; as q) {
         <span class="progress">{{ q.index + 1 }} / {{ q.count }}</span>
       }
@@ -43,6 +46,8 @@
 
     @if (isSynonymsStage()) {
       <app-synonyms-play [state]="s!" />
+    } @else if (isFlagsStage()) {
+      <app-flags-play [state]="s!" />
     } @else {
     @switch (phase()) {
       @case ('Lobby') {
