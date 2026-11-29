@@ -40,6 +40,12 @@ public sealed class GameService(
         FlagSeconds: config.GetValue("Quiz:FlagSeconds", 1.0),
         PickSeconds: config.GetValue("Quiz:FlagsPickSeconds", 60));
 
+    private string VoicesJsonPath =>
+        Path.GetFullPath(Path.Combine(env.ContentRootPath, config["Quiz:VoicesPath"] ?? "../../content/voix.json"));
+
+    public string VoicesAudioFolder =>
+        Path.GetFullPath(Path.Combine(env.ContentRootPath, config["Quiz:VoicesAudioFolder"] ?? "../../content/voix"));
+
     private string ContentPath =>
         Path.GetFullPath(Path.Combine(env.ContentRootPath, config["Quiz:QcmPath"] ?? "../../content/qcm.json"));
 
@@ -143,6 +149,81 @@ public sealed class GameService(
     public Task UpdateFlagsSettings(FlagsSettings settings) => Mutate(g => g.UpdateFlagsSettings(settings));
 
     public Task ResetFlagsSettings() => Mutate(g => g.UpdateFlagsSettings(DefaultFlagsSettings));
+
+    // ---------- Voix ----------
+
+    /// <summary>Lit content/voix.json au lancement de l'épreuve : on peut ajouter des extraits sans redémarrer.</summary>
+    public Task StartVoices() => Mutate(g =>
+    {
+        List<VoiceExtract> extracts;
+        try
+        {
+            extracts = VoicesContent.Load(VoicesJsonPath, VoicesAudioFolder);
+        }
+        catch (QcmContentException ex)
+        {
+            throw new GameException(ex.Message);
+        }
+        CancelTimer();
+        g.StartVoices(extracts);
+    });
+
+    public Task StartVoicesWarmup() => Mutate(g =>
+    {
+        CancelTimer();
+        g.StartVoicesWarmup();
+        if (!g.VoicesSettings.TimerAfterExtract) StartVoicesTimer(g);
+    });
+
+    public Task StartVoicesRound() => Mutate(g =>
+    {
+        CancelTimer();
+        g.StartVoicesRound();
+        if (!g.VoicesSettings.TimerAfterExtract) StartVoicesTimer(g);
+    });
+
+    /// <summary>L'écran animateur signale la fin de l'extrait : le chrono de réponse démarre (une seule fois).</summary>
+    public Task VoicesExtractEnded() => Mutate(g =>
+    {
+        if (g.Phase == Phase.VoicesPlaying && g.VoicesRound is { TimerStarted: false }) StartVoicesTimer(g);
+    });
+
+    /// <summary>Démarrage manuel du chrono (extrait qui ne se lance pas, ou pour aller plus vite).</summary>
+    public Task StartVoicesTimerNow() => Mutate(g =>
+    {
+        if (g.Phase != Phase.VoicesPlaying || g.VoicesRound is null) throw new GameException("Aucun extrait en cours.");
+        if (!g.VoicesRound.TimerStarted) StartVoicesTimer(g);
+    });
+
+    private void StartVoicesTimer(GameState g)
+    {
+        g.VoicesRound!.TimerStarted = true;
+        StartTimerFor(g.VoicesSettings.AnswerSeconds);
+    }
+
+    public Task SubmitVoiceAnswer(string connectionId, string text) => Mutate(g =>
+    {
+        if (!_playerByConnection.TryGetValue(connectionId, out var playerId))
+            throw new GameException("Tu n'as pas rejoint la partie.");
+        g.SubmitVoiceAnswer(playerId, text);
+    });
+
+    public Task ToggleVoiceAnswer(string playerId) => Mutate(g => g.ToggleVoiceAnswer(playerId));
+    public Task ShowVoicesResults() => Mutate(g => g.ShowVoicesResults());
+    public Task EliminateVoicesLoser(string? playerId) => Mutate(g => g.EliminateVoicesLoser(playerId));
+    public Task UpdateVoicesSettings(VoicesSettings settings) => Mutate(g => g.UpdateVoicesSettings(settings));
+
+    /// <summary>Chemin du fichier audio de l'extrait en cours (null si aucun extrait n'est à écouter).</summary>
+    public string? CurrentAudioPath()
+    {
+        lock (_lock)
+        {
+            if (_game is not { Phase: Phase.VoicesPlaying or Phase.VoicesReview, VoicesRound: { } round }) return null;
+            var path = Path.GetFullPath(Path.Combine(VoicesAudioFolder, round.Extract.File));
+            // Pas de sortie du dossier des extraits (« ../ » dans voix.json).
+            return path.StartsWith(VoicesAudioFolder, StringComparison.Ordinal) && File.Exists(path) ? path : null;
+        }
+    }
 
     public Task ShowFlagsResults() => Mutate(g => g.ShowFlagsResults());
 
@@ -288,7 +369,7 @@ public sealed class GameService(
         if (g is null)
         {
             return new HostStateDto(false, null, null, null, _contentError, nameof(Phase.Lobby), [], null, null, null, 0,
-                null, false, false, null, [], null, null, 0, false, null);
+                null, false, false, null, [], null, null, 0, false, null, null);
         }
 
         var revealed = g.Phase == Phase.Reveal;
@@ -315,7 +396,8 @@ public sealed class GameService(
             Word: g.Phase == Phase.SynonymsRunning ? g.Turn?.Word : null,
             WordsLeft: g.WordsLeft,
             AllTurnsDone: g.AllTurnsDone,
-            Flags: FlagsHostOf(g));
+            Flags: FlagsHostOf(g),
+            Voices: VoicesHostOf(g));
     }
 
     private static TeamDto TeamOf(GameState g, Team t) => new(
@@ -343,7 +425,7 @@ public sealed class GameService(
         var player = g?.FindPlayer(playerId);
         if (g is null || player is null)
             return new PlayerStateDto(false, g?.Code, null, null, nameof(Phase.Lobby), null, null, null, null, false, null,
-                null, null, null, null, false, null);
+                null, null, null, null, false, null, null);
 
         int? myAnswer = g.Answers.TryGetValue(player.Id, out var a) ? a : null;
         return new PlayerStateDto(
@@ -363,14 +445,78 @@ public sealed class GameService(
             Role: RoleOf(g, player.Id),
             Word: g.Phase == Phase.SynonymsRunning && g.Turn?.GiverId == player.Id ? g.Turn.Word : null,
             Eliminated: player.Eliminated,
-            Flags: FlagsPlayerOf(g, player));
+            Flags: FlagsPlayerOf(g, player),
+            Voices: VoicesPlayerOf(g, player));
+    }
+
+    private static bool IsVoicesPhase(GameState g) =>
+        g.Phase is Phase.VoicesIntro or Phase.VoicesPlaying or Phase.VoicesReview or Phase.VoicesResults;
+
+    private static VoicesHostDto? VoicesHostOf(GameState g)
+    {
+        if (!IsVoicesPhase(g)) return null;
+        var round = g.VoicesRound;
+        var review = g.Phase == Phase.VoicesReview;
+        var listening = g.Phase is Phase.VoicesPlaying or Phase.VoicesReview;
+        return new VoicesHostDto(
+            Round: round?.Number ?? 0,
+            RoundsTotal: g.VoicesRoundsTotal,
+            IsWarmup: round?.IsWarmup ?? false,
+            IsTieBreak: round?.IsTieBreak ?? false,
+            // Le numéro dans l'adresse évite que le navigateur rejoue l'extrait précédent depuis son cache.
+            AudioUrl: listening && round is not null ? $"/api/voix/audio?r={round.GetHashCode():x}" : null,
+            TimerStarted: round?.TimerStarted ?? false,
+            Answers: g.VoicesParticipants
+                .Select(id => g.FindPlayer(id))
+                .OfType<Player>()
+                .Select(p =>
+                {
+                    string? text = null;
+                    var answered = round?.Answers.TryGetValue(p.Id, out text) ?? false;
+                    // Pendant l'écoute, la TV montre seulement qui a répondu, pas ce qu'il a répondu.
+                    return new VoiceAnswerDto(p.Id, p.Pseudo, answered, review ? text : null,
+                        review && round!.Validated.TryGetValue(p.Id, out var ok) ? ok : null);
+                })
+                .ToList(),
+            CorrectAnswer: review ? round?.Extract.Answer : null,
+            HasNextRound: g.HasNextVoicesRound,
+            HasWarmup: g.HasVoicesWarmup,
+            HasTiebreakExtract: g.HasVoicesTiebreakExtract,
+            Losers: g.Phase == Phase.VoicesResults
+                ? g.VoicesLosers.Select(id => g.FindPlayer(id)).OfType<Player>().Select(p => new TeamMemberDto(p.Id, p.Pseudo)).ToList()
+                : [],
+            EliminatedPseudo: g.FindPlayer(g.VoicesEliminatedId)?.Pseudo,
+            Settings: g.VoicesSettings,
+            CanEditSettings: g.Phase != Phase.VoicesPlaying);
+    }
+
+    private static VoicesPlayerStateDto? VoicesPlayerOf(GameState g, Player player)
+    {
+        if (!IsVoicesPhase(g)) return null;
+        var round = g.VoicesRound;
+        var review = g.Phase == Phase.VoicesReview;
+        string? mine = null;
+        round?.Answers.TryGetValue(player.Id, out mine);
+        return new VoicesPlayerStateDto(
+            Round: round?.Number ?? 0,
+            RoundsTotal: g.VoicesRoundsTotal,
+            IsWarmup: round?.IsWarmup ?? false,
+            IsTieBreak: round?.IsTieBreak ?? false,
+            Participant: g.VoicesParticipants.Contains(player.Id),
+            MyAnswer: mine,
+            TimerStarted: round?.TimerStarted ?? false,
+            CorrectAnswer: review ? round?.Extract.Answer : null,
+            MyValidated: review && round!.Validated.TryGetValue(player.Id, out var ok) ? ok : null,
+            Losers: g.Phase == Phase.VoicesResults ? PseudosOf(g, g.VoicesLosers) : [],
+            EliminatedPseudo: g.FindPlayer(g.VoicesEliminatedId)?.Pseudo);
     }
 
     private static bool IsFlagsPhase(GameState g) =>
         g.Phase is Phase.FlagsIntro or Phase.FlagsShowing or Phase.FlagsPicking or Phase.FlagsRoundEnd or Phase.FlagsResults;
 
     /// <summary>Pendant l'épreuve des drapeaux, le classement affiché est celui de l'épreuve (reparti de zéro).</summary>
-    private static IReadOnlyList<RankingEntry> RankingOf(GameState g) => IsFlagsPhase(g) ? g.FlagsRanking() : g.Ranking();
+    private static IReadOnlyList<RankingEntry> RankingOf(GameState g) =>
+        IsFlagsPhase(g) ? g.FlagsRanking() : IsVoicesPhase(g) ? g.VoicesRanking() : g.Ranking();
 
     private FlagsHostDto? FlagsHostOf(GameState g)
     {

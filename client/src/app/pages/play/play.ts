@@ -7,10 +7,11 @@ import { Countdown } from '../../shared/countdown';
 import { Leaderboard } from '../../shared/leaderboard';
 import { SynonymsPlay } from './synonyms-play';
 import { FlagsPlay } from './flags-play';
+import { VoicesPlay } from './voices-play';
 
 @Component({
   selector: 'app-play',
-  imports: [FormsModule, Countdown, Leaderboard, SynonymsPlay, FlagsPlay],
+  imports: [FormsModule, Countdown, Leaderboard, SynonymsPlay, FlagsPlay, VoicesPlay],
   templateUrl: './play.html',
   styleUrl: './play.scss',
 })
@@ -23,6 +24,7 @@ export class Play implements OnInit {
   protected readonly phase = computed(() => this.state()?.phase ?? 'Lobby');
   protected readonly joined = computed(() => this.state()?.joined ?? false);
   protected readonly isFlagsStage = computed(() => this.phase().startsWith('Flags'));
+  protected readonly isVoicesStage = computed(() => this.phase().startsWith('Voices'));
   protected readonly isSynonymsStage = computed(() => {
     const p = this.phase();
     return p === 'Duos' || p.startsWith('Synonyms');

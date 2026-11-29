@@ -35,6 +35,15 @@ public sealed class QuizHub(GameService game, IConfiguration config) : Hub
     public Task StartFlagsWarmup() => Host(game.StartFlagsWarmup);
     public Task StartFlagsRound() => Host(game.StartFlagsRound);
     public Task ShowFlagsResults() => Host(game.ShowFlagsResults);
+    public Task StartVoices() => Host(game.StartVoices);
+    public Task StartVoicesWarmup() => Host(game.StartVoicesWarmup);
+    public Task StartVoicesRound() => Host(game.StartVoicesRound);
+    public Task VoicesExtractEnded() => Host(game.VoicesExtractEnded);
+    public Task StartVoicesTimerNow() => Host(game.StartVoicesTimerNow);
+    public Task ToggleVoiceAnswer(string playerId) => Host(() => game.ToggleVoiceAnswer(playerId));
+    public Task ShowVoicesResults() => Host(game.ShowVoicesResults);
+    public Task EliminateVoicesLoser(string? playerId) => Host(() => game.EliminateVoicesLoser(playerId));
+    public Task UpdateVoicesSettings(VoicesSettings settings) => Host(() => game.UpdateVoicesSettings(settings));
     public Task UpdateFlagsSettings(FlagsSettings settings) => Host(() => game.UpdateFlagsSettings(settings));
     public Task ResetFlagsSettings() => Host(game.ResetFlagsSettings);
     public Task EliminateFlagsLoser() => Host(game.EliminateFlagsLoser);
@@ -48,6 +57,9 @@ public sealed class QuizHub(GameService game, IConfiguration config) : Hub
     public PlayerStateDto GetPlayerState() => game.GetPlayerState(Context.ConnectionId);
 
     public Task Answer(int choice) => Wrap(() => game.Answer(Context.ConnectionId, choice));
+
+    /// <summary>Réponse tapée pendant un extrait de l'épreuve Voix.</summary>
+    public Task SubmitVoiceAnswer(string text) => Wrap(() => game.SubmitVoiceAnswer(Context.ConnectionId, text));
 
     /// <summary>Coche / décoche un drapeau de la grille.</summary>
     public Task ToggleFlag(string code) => Wrap(() => game.ToggleFlag(Context.ConnectionId, code));

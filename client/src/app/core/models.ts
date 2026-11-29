@@ -13,7 +13,56 @@ export type Phase =
   | 'FlagsShowing'
   | 'FlagsPicking'
   | 'FlagsRoundEnd'
-  | 'FlagsResults';
+  | 'FlagsResults'
+  | 'VoicesIntro'
+  | 'VoicesPlaying'
+  | 'VoicesReview'
+  | 'VoicesResults';
+
+export interface VoicesSettings {
+  answerSeconds: number;
+  timerAfterExtract: boolean;
+}
+
+export interface VoiceAnswer {
+  playerId: string;
+  pseudo: string;
+  answered: boolean;
+  text: string | null;
+  validated: boolean | null;
+}
+
+export interface VoicesHost {
+  round: number;
+  roundsTotal: number;
+  isWarmup: boolean;
+  isTieBreak: boolean;
+  audioUrl: string | null;
+  timerStarted: boolean;
+  answers: VoiceAnswer[];
+  correctAnswer: string | null;
+  hasNextRound: boolean;
+  hasWarmup: boolean;
+  hasTiebreakExtract: boolean;
+  losers: { id: string; pseudo: string }[];
+  eliminatedPseudo: string | null;
+  settings: VoicesSettings;
+  canEditSettings: boolean;
+}
+
+export interface VoicesPlayer {
+  round: number;
+  roundsTotal: number;
+  isWarmup: boolean;
+  isTieBreak: boolean;
+  participant: boolean;
+  myAnswer: string | null;
+  timerStarted: boolean;
+  correctAnswer: string | null;
+  myValidated: boolean | null;
+  losers: string[];
+  eliminatedPseudo: string | null;
+}
 
 export interface FlagsSettings {
   flagSeconds: number;
@@ -136,6 +185,7 @@ export interface HostState {
   wordsLeft: number;
   allTurnsDone: boolean;
   flags: FlagsHost | null;
+  voices: VoicesHost | null;
 }
 
 export interface PlayerState {
@@ -156,6 +206,7 @@ export interface PlayerState {
   word: string | null;
   eliminated: boolean;
   flags: FlagsPlayer | null;
+  voices: VoicesPlayer | null;
 }
 
 export interface JoinResult {

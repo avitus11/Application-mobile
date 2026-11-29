@@ -16,3 +16,7 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Extraits audio de l'épreuve Voix : gardés sur le PC uniquement (dépôt public, droits d'auteur)
+content/voix/*
+!content/voix/exemple.mp3

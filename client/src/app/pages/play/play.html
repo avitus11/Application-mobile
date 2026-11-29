@@ -48,6 +48,8 @@
       <app-synonyms-play [state]="s!" />
     } @else if (isFlagsStage()) {
       <app-flags-play [state]="s!" />
+    } @else if (isVoicesStage()) {
+      <app-voices-play [state]="s!" />
     } @else {
     @switch (phase()) {
       @case ('Lobby') {

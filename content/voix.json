@@ -1,0 +1,16 @@
+{
+  // Épreuve Voix : un extrait audio par manche, les joueurs tapent le nom de la personnalité.
+  // Dépose tes fichiers audio (mp3, m4a, wav, ogg) dans content/voix/ puis décris-les ici, dans l'ordre de passage.
+  //
+  // "file"     : nom du fichier dans content/voix/
+  // "answer"   : la personnalité (affichée à la correction)
+  // "accept"   : autres réponses acceptées (surnom, nom seul…) — facultatif.
+  //              Le nom de famille seul, les majuscules, les accents et 1-2 fautes de frappe sont déjà tolérés.
+  // "warmup"   : true = extrait réservé au tour de chauffe (ne compte pas) — facultatif
+  // "tiebreak" : true = extrait gardé de côté pour un départage en cas d'égalité — facultatif
+  //
+  // L'extrait ci-dessous est un simple « ding » d'exemple : remplace-le par les tiens.
+  "extracts": [
+    { "file": "exemple.mp3", "answer": "Exemple de personnalité", "accept": ["exemple"] }
+  ]
+}

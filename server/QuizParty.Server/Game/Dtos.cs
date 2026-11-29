@@ -45,6 +45,40 @@ public sealed record FlagsPlayerStateDto(
     IReadOnlyList<string> Losers,
     string? EliminatedPseudo);
 
+public sealed record VoiceAnswerDto(string PlayerId, string Pseudo, bool Answered, string? Text, bool? Validated);
+
+public sealed record VoicesHostDto(
+    int Round,
+    int RoundsTotal,
+    bool IsWarmup,
+    bool IsTieBreak,
+    /// <summary>Adresse de l'extrait (lisible uniquement depuis le PC animateur).</summary>
+    string? AudioUrl,
+    bool TimerStarted,
+    IReadOnlyList<VoiceAnswerDto> Answers,
+    /// <summary>La personnalité : seulement après la fin du chrono.</summary>
+    string? CorrectAnswer,
+    bool HasNextRound,
+    bool HasWarmup,
+    bool HasTiebreakExtract,
+    IReadOnlyList<TeamMemberDto> Losers,
+    string? EliminatedPseudo,
+    VoicesSettings Settings,
+    bool CanEditSettings);
+
+public sealed record VoicesPlayerStateDto(
+    int Round,
+    int RoundsTotal,
+    bool IsWarmup,
+    bool IsTieBreak,
+    bool Participant,
+    string? MyAnswer,
+    bool TimerStarted,
+    string? CorrectAnswer,
+    bool? MyValidated,
+    IReadOnlyList<string> Losers,
+    string? EliminatedPseudo);
+
 public sealed record HostPlayerDto(string Id, string Pseudo, bool Connected, bool HasAnswered, bool Eliminated);
 
 public sealed record HostStateDto(
@@ -68,7 +102,8 @@ public sealed record HostStateDto(
     string? Word,
     int WordsLeft,
     bool AllTurnsDone,
-    FlagsHostDto? Flags);
+    FlagsHostDto? Flags,
+    VoicesHostDto? Voices);
 
 public sealed record PlayerStateDto(
     bool Joined,
@@ -89,6 +124,7 @@ public sealed record PlayerStateDto(
     /// <summary>Le mot à faire deviner : envoyé uniquement au joueur qui fait deviner.</summary>
     string? Word,
     bool Eliminated,
-    FlagsPlayerStateDto? Flags);
+    FlagsPlayerStateDto? Flags,
+    VoicesPlayerStateDto? Voices);
 
 public sealed record JoinResult(bool Ok, string? PlayerId, string? Error);

@@ -17,6 +17,30 @@ var app = builder.Build();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.MapHub<QuizHub>("/hub");
+
+// Extrait audio de l'épreuve Voix : servi uniquement au PC animateur (les téléphones ne peuvent pas
+// le télécharger, et le nom du fichier n'est jamais envoyé : il pourrait trahir la réponse).
+app.MapGet("/api/voix/audio", (HttpContext http, GameService game, IConfiguration config) =>
+{
+    var ip = http.Connection.RemoteIpAddress;
+    if (!config.GetValue("Quiz:AllowRemoteHost", false) && (ip is null || !System.Net.IPAddress.IsLoopback(ip)))
+        return Results.StatusCode(StatusCodes.Status403Forbidden);
+
+    var path = game.CurrentAudioPath();
+    if (path is null) return Results.NotFound();
+
+    var contentType = Path.GetExtension(path).ToLowerInvariant() switch
+    {
+        ".mp3" => "audio/mpeg",
+        ".m4a" or ".aac" => "audio/mp4",
+        ".wav" => "audio/wav",
+        ".ogg" or ".opus" => "audio/ogg",
+        ".webm" => "audio/webm",
+        _ => "application/octet-stream",
+    };
+    http.Response.Headers.CacheControl = "no-store";
+    return Results.File(path, contentType, enableRangeProcessing: true);
+});
 app.MapFallbackToFile("index.html");
 
 app.Lifetime.ApplicationStarted.Register(() =>

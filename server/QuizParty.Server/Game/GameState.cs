@@ -32,6 +32,14 @@ public enum Phase
     FlagsRoundEnd,
     /// <summary>Drapeaux : résultat de l'épreuve, élimination du dernier.</summary>
     FlagsResults,
+    /// <summary>Voix : présentation de l'épreuve, classement remis à zéro.</summary>
+    VoicesIntro,
+    /// <summary>Voix : l'extrait passe sur la TV, les joueurs tapent leur réponse.</summary>
+    VoicesPlaying,
+    /// <summary>Voix : réponses bloquées, correction par l'animateur.</summary>
+    VoicesReview,
+    /// <summary>Voix : résultat de l'épreuve, élimination du dernier.</summary>
+    VoicesResults,
 }
 
 public sealed class Player(string id, string pseudo)
@@ -109,6 +117,9 @@ public sealed partial class GameState
         _flagsParticipants.Remove(id);
         _flagScores.Remove(id);
         _tieScores.Remove(id);
+        _voicesParticipants.Remove(id);
+        _voiceScores.Remove(id);
+        _voiceTieScores.Remove(id);
     }
 
     /// <summary>Affiche la question suivante et ouvre les réponses.</summary>

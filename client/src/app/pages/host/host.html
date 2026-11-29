@@ -29,6 +29,8 @@
         <span class="progress">Épreuve 2 · Synonymes</span>
       } @else if (isFlagsStage()) {
         <span class="progress">Élimination · Drapeaux</span>
+      } @else if (isVoicesStage()) {
+        <span class="progress">Élimination · Qui parle ?</span>
       }
     </header>
 
@@ -36,6 +38,8 @@
       <app-synonyms-host [state]="s!" />
     } @else if (isFlagsStage()) {
       <app-flags-host [state]="s!" />
+    } @else if (isVoicesStage()) {
+      <app-voices-host [state]="s!" />
     } @else {
     @switch (phase()) {
       <!-- Salon : on attend les joueurs -->
@@ -131,6 +135,9 @@
     @if (showFlagsSettings() && isFlagsStage() && s!.flags?.canEditSettings) {
       <app-flags-settings [settings]="s!.flags!.settings" (closed)="showFlagsSettings.set(false)" />
     }
+    @if (showFlagsSettings() && isVoicesStage() && s!.voices?.canEditSettings) {
+      <app-voices-settings [settings]="s!.voices!.settings" (closed)="showFlagsSettings.set(false)" />
+    }
 
     <!-- Barre de commandes de l'animateur -->
     <footer class="controls">
@@ -155,11 +162,51 @@
           @case ('Finished') {
             <button class="qp-btn green" (click)="hub.call('FormTeams')" [disabled]="players().length < 2">Former les duos</button>
             <button class="qp-btn ghost" (click)="hub.call('StartFlags')">Épreuve Drapeaux</button>
+            <button class="qp-btn ghost" (click)="hub.call('StartVoices')">Épreuve Qui parle ?</button>
+          }
+          @case ('VoicesIntro') {
+            @if (s!.voices?.hasWarmup) {
+              <button class="qp-btn ghost" (click)="hub.call('StartVoicesWarmup')">Tour de chauffe</button>
+            }
+            <button class="qp-btn pink" (click)="hub.call('StartVoicesRound')">Lancer l’extrait 1</button>
+          }
+          @case ('VoicesPlaying') {
+            @if (!s!.voices?.timerStarted) {
+              <button class="qp-btn" (click)="hub.call('StartVoicesTimerNow')">Démarrer le chrono ({{ s!.voices?.settings?.answerSeconds }} s)</button>
+            }
+          }
+          @case ('VoicesReview') {
+            @if (s!.voices?.isWarmup) {
+              @if (s!.voices?.hasWarmup) {
+                <button class="qp-btn ghost" (click)="hub.call('StartVoicesWarmup')">Autre tour de chauffe</button>
+              }
+              <button class="qp-btn pink" (click)="hub.call('StartVoicesRound')">Lancer l’extrait 1</button>
+            } @else if (s!.voices?.hasNextRound) {
+              <button class="qp-btn pink" (click)="hub.call('StartVoicesRound')">Extrait suivant ({{ (s!.voices?.round ?? 0) + 1 }})</button>
+            } @else {
+              <button class="qp-btn green" (click)="hub.call('ShowVoicesResults')">Voir qui est éliminé</button>
+            }
+          }
+          @case ('VoicesResults') {
+            @if (s!.voices?.eliminatedPseudo) {
+              <button class="qp-btn green" (click)="hub.call('StartFlags')">Épreuve Drapeaux</button>
+              <button class="qp-btn ghost" (click)="hub.call('StartVoices')">Rejouer Qui parle ?</button>
+            } @else if (s!.voices?.losers?.length === 1) {
+              <button class="qp-btn danger" (click)="hub.call('EliminateVoicesLoser', null)">Éliminer {{ s!.voices?.losers?.[0]?.pseudo }}</button>
+            } @else {
+              @if (s!.voices?.hasTiebreakExtract) {
+                <button class="qp-btn pink" (click)="hub.call('StartVoicesRound')">Extrait de départage</button>
+              }
+              @for (l of s!.voices?.losers ?? []; track l.id) {
+                <button class="qp-btn danger" (click)="hub.call('EliminateVoicesLoser', l.id)">Éliminer {{ l.pseudo }}</button>
+              }
+            }
           }
           @case ('SynonymsIdle') {
             <button class="qp-btn" [class.ghost]="!s!.allTurnsDone" [class.green]="s!.allTurnsDone" (click)="hub.call('StartFlags')">
               Épreuve Drapeaux
             </button>
+            <button class="qp-btn ghost" (click)="hub.call('StartVoices')">Épreuve Qui parle ?</button>
           }
           @case ('FlagsIntro') {
             <button class="qp-btn ghost" (click)="hub.call('StartFlagsWarmup')">Tour de chauffe</button>
@@ -177,6 +224,7 @@
           }
           @case ('FlagsResults') {
             @if (s!.flags?.eliminatedPseudo) {
+              <button class="qp-btn green" (click)="hub.call('StartVoices')">Épreuve Qui parle ?</button>
               <button class="qp-btn ghost" (click)="hub.call('StartFlags')">Rejouer l’épreuve Drapeaux</button>
             } @else if (s!.flags?.losers?.length === 1) {
               <button class="qp-btn danger" (click)="hub.call('EliminateFlagsLoser')">Éliminer {{ s!.flags?.losers?.[0] }}</button>
@@ -201,7 +249,7 @@
         }
       </div>
       <div class="side-actions">
-        @if (isFlagsStage() && s!.flags?.canEditSettings) {
+        @if ((isFlagsStage() && s!.flags?.canEditSettings) || (isVoicesStage() && s!.voices?.canEditSettings)) {
           <button class="qp-btn ghost" (click)="showFlagsSettings.set(true)">⚙ Règles</button>
         }
         <button class="qp-btn blue" (click)="toggleScores()">

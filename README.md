@@ -14,6 +14,8 @@ Application de quiz à jouer entre amis, dans la même pièce. L'écran animateu
 
 - **Drapeaux (élimination)** : 3 manches. 10 drapeaux défilent sur la TV (1 s chacun, après un décompte de 3 s), puis une grille de 25 drapeaux s'ouvre sur les téléphones pendant 1 minute : 5 d'entre eux étaient dans le défilé. Jusqu'à 5 choix, +1 par bon drapeau, 0 pour une erreur. Le classement repart de zéro pour l'épreuve, et le dernier est éliminé. En cas d'égalité à la dernière place, une manche de départage se joue entre les ex æquo uniquement. Les éliminés passent en spectateurs. Les drapeaux sont tirés au hasard à chaque manche (ils peuvent revenir). Un **tour de chauffe** facultatif, qui ne compte pas, peut se jouer (et se rejouer) avant la manche 1. **Dès la manche 2**, l'épreuve se corse : jusqu'à 3 drapeaux à retrouver ont leur jumeau quasi identique caché dans la grille (Indonésie/Monaco, Tchad/Roumanie, Irlande/Côte d'Ivoire…), et le défilé pioche surtout parmi les drapeaux qui ont des sosies. Le bouton **⚙ Règles** permet d'ajuster l'épreuve entre deux manches : temps par drapeau, nombre de drapeaux qui défilent, bons drapeaux dans la grille, choix max, temps pour choisir, nombre de manches, pièges ressemblants, difficulté renforcée dès la manche 2.
 
+- **Qui parle ? (élimination)** : un extrait audio passe sur la TV, les joueurs tapent le nom de la personnalité sur leur téléphone, sans propositions. Chrono de 20 s, qui démarre à la fin de l'extrait. Les réponses sont validées automatiquement (majuscules, accents, nom de famille seul et petites fautes tolérés), puis l'animateur corrige d'un clic si besoin avant que les points comptent. Classement remis à zéro, le dernier est éliminé ; en cas d'égalité, extrait de départage (si prévu) ou choix de l'animateur. Tour de chauffe possible, ⚙ Règles pour le temps de réponse.
+
 À venir : tableau final, sons.
 
 ## Prérequis
@@ -41,7 +43,8 @@ Joueurs (même Wi-Fi)         : http://192.168.x.x:5000/play
 4. **Terminer le QCM** → **Former les duos** → **Passer aux Synonymes**.
 5. Clique sur une équipe → **C'est parti !**. « Trouvé ✓ » et « Passer » se font depuis le téléphone de celui qui fait deviner ou depuis ton écran. Pour vérifier un mot sans le montrer à la salle, garde le doigt sur « Maintenir pour voir le mot ».
 6. **Épreuve Drapeaux** (accessible après le QCM ou depuis la liste des équipes des Synonymes) → **Lancer la manche** ×3 → **Voir qui est éliminé** → **Éliminer…** (ou **Manche de départage** en cas d'égalité).
-7. **Afficher les scores** montre le classement sur la TV et sur les téléphones, au moment que tu choisis.
+7. **Épreuve Qui parle ?** → **Lancer l'extrait 1** (l'extrait se joue tout seul sur la TV ; **↻ Réécouter** si besoin) → correction (clic sur une réponse pour la valider ou la refuser) → **Extrait suivant** … → **Voir qui est éliminé**.
+8. **Afficher les scores** montre le classement sur la TV et sur les téléphones, au moment que tu choisis.
 
 > **Pare-feu Windows** : au premier lancement, Windows demande d'autoriser `QuizParty.Server`. Accepte pour les **réseaux privés**, et vérifie que le Wi-Fi de la maison est bien déclaré comme réseau privé. Sans ça, les téléphones ne peuvent pas se connecter.
 
@@ -66,6 +69,8 @@ Les questions sont dans [`content/qcm.json`](content/qcm.json) :
 
 Les mots des Synonymes sont dans [`content/synonymes.json`](content/synonymes.json) (`"words": [...]`). Chaque mot ne sort qu'une fois par partie, dans un ordre tiré au hasard. Prévois large : 15 tours de 45 s peuvent consommer plus de 100 mots.
 
+Les extraits de **Qui parle ?** se préparent dans [`content/voix.json`](content/voix.json), avec les fichiers audio (mp3, m4a, wav, ogg) dans `content/voix/`. Le fichier d'exemple explique chaque champ (`file`, `answer`, `accept`, `warmup`, `tiebreak`). Il est relu à chaque lancement de l'épreuve. Les extraits ne sont envoyés qu'au PC animateur : les téléphones ne peuvent ni les télécharger ni voir le nom des fichiers. Les fichiers audio de `content/voix/` sont ignorés par Git (dépôt public), seul l'exemple est versionné.
+
 Les fichiers sont relus à chaque **Nouvelle partie** : pas besoin de redémarrer le serveur. S'il contient une erreur, l'écran animateur affiche le numéro de la question en cause.
 
 ## Réglages (`server/QuizParty.Server/appsettings.json`)
@@ -79,6 +84,7 @@ Les fichiers sont relus à chaque **Nouvelle partie** : pas besoin de redémarre
 | `Quiz:SynonymsSeconds` | Durée d'un tour de Synonymes (45 par défaut) |
 | `Quiz:FlagsCountdownSeconds` | Décompte avant le défilé des drapeaux (3 par défaut) |
 | `Quiz:FlagSeconds` | Durée d'affichage de chaque drapeau au départ (1 par défaut, modifiable en partie avec ⚙ Règles) |
+| `Quiz:VoicesPath` / `Quiz:VoicesAudioFolder` | Fichier des extraits et dossier des fichiers audio de Qui parle ? |
 | `Quiz:FlagsPickSeconds` | Temps pour choisir dans la grille au départ (60 par défaut, modifiable en partie avec ⚙ Règles) |
 | `Quiz:PublicUrl` | À renseigner (ex. `http://192.168.1.20:5000`) si le QR code affiche une mauvaise adresse IP |
 | `Quiz:AllowRemoteHost` | `true` pour ouvrir l'écran animateur depuis un autre appareil |
@@ -94,7 +100,7 @@ dotnet test                                     # tests du serveur
 Organisation :
 
 - `server/QuizParty.Server` : ASP.NET Core + SignalR. La logique du jeu est dans `Game/GameState.cs` et `Game/GameState.Synonyms.cs` (sans réseau, testable) ; `GameService` gère le chrono et la diffusion, et `Hubs/QuizHub` sert de point d'entrée temps réel.
-- `server/QuizParty.Tests` : tests xUnit (inscription, points, classement, duos, Synonymes, Drapeaux et éliminations, validation du JSON).
+- `server/QuizParty.Tests` : tests xUnit (inscription, points, classement, duos, Synonymes, Drapeaux, Qui parle ? et validation des réponses libres, éliminations, validation du JSON).
 - `client` : Angular (signals), avec trois pages : `/` accueil, `/host` animateur, `/play` joueur.
 - `content` : les questions et les mots.
 - `client/public/flags` : les 195 drapeaux nationaux (193 pays de l'ONU, Vatican, Palestine), issus du paquet [flag-icons](https://github.com/lipis/flag-icons) sous licence MIT. Les paires de jumeaux et les groupes de sosies sont définis dans `Game/FlagCatalog.cs` : jamais ensemble en manche 1 et au tour de chauffe, mis volontairement ensemble à partir de la manche 2.

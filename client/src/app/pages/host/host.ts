@@ -7,10 +7,12 @@ import { Leaderboard } from '../../shared/leaderboard';
 import { SynonymsHost } from './synonyms-host';
 import { FlagsHost } from './flags-host';
 import { FlagsSettingsPanel } from './flags-settings';
+import { VoicesHost } from './voices-host';
+import { VoicesSettingsPanel } from './voices-settings';
 
 @Component({
   selector: 'app-host',
-  imports: [Countdown, Leaderboard, SynonymsHost, FlagsHost, FlagsSettingsPanel],
+  imports: [Countdown, Leaderboard, SynonymsHost, FlagsHost, FlagsSettingsPanel, VoicesHost, VoicesSettingsPanel],
   templateUrl: './host.html',
   styleUrl: './host.scss',
 })
@@ -27,6 +29,7 @@ export class Host implements OnInit {
   protected readonly confirmNewGame = signal(false);
   protected readonly showFlagsSettings = signal(false);
   protected readonly isFlagsStage = computed(() => this.phase().startsWith('Flags'));
+  protected readonly isVoicesStage = computed(() => this.phase().startsWith('Voices'));
   protected readonly isSynonymsStage = computed(() => {
     const p = this.phase();
     return p === 'Duos' || p.startsWith('Synonyms');
