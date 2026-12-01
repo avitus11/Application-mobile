@@ -345,6 +345,13 @@
   font-size: 1.4rem;
 }
 
+.menu-label {
+  align-self: center;
+  margin-left: 0.5rem;
+  color: var(--qp-muted);
+  font-weight: 800;
+}
+
 .main-actions,
 .side-actions {
   display: flex;

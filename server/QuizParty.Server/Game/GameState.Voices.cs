@@ -52,12 +52,8 @@ public sealed partial class GameState
     /// <summary>Lance l'épreuve Voix avec les extraits de content/voix.json : classement remis à zéro.</summary>
     public void StartVoices(IReadOnlyList<VoiceExtract> extracts)
     {
-        if (Phase is not (Phase.Finished or Phase.Duos or Phase.SynonymsIdle or Phase.FlagsResults or Phase.VoicesResults))
-            throw new GameException("Impossible de lancer l'épreuve Voix maintenant.");
-        if (Phase == Phase.FlagsResults && FlagsEliminatedId is null)
-            throw new GameException("Termine d'abord l'élimination en cours.");
-        if (Phase == Phase.VoicesResults && VoicesEliminatedId is null)
-            throw new GameException("Termine d'abord l'élimination en cours.");
+        if (!CanStartElimination())
+            throw new GameException("Impossible de lancer l'épreuve Voix maintenant (termine d'abord l'épreuve en cours).");
 
         var alive = _players.Where(p => !p.Eliminated).Select(p => p.Id).ToList();
         if (alive.Count < 2) throw new GameException("Il faut au moins 2 joueurs encore en jeu.");

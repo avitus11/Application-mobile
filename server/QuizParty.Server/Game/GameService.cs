@@ -40,6 +40,9 @@ public sealed class GameService(
         FlagSeconds: config.GetValue("Quiz:FlagSeconds", 1.0),
         PickSeconds: config.GetValue("Quiz:FlagsPickSeconds", 60));
 
+    private string GeoPath =>
+        Path.GetFullPath(Path.Combine(env.ContentRootPath, config["Quiz:GeoPath"] ?? "../../content/villes.json"));
+
     private string VoicesJsonPath =>
         Path.GetFullPath(Path.Combine(env.ContentRootPath, config["Quiz:VoicesPath"] ?? "../../content/voix.json"));
 
@@ -149,6 +152,47 @@ public sealed class GameService(
     public Task UpdateFlagsSettings(FlagsSettings settings) => Mutate(g => g.UpdateFlagsSettings(settings));
 
     public Task ResetFlagsSettings() => Mutate(g => g.UpdateFlagsSettings(DefaultFlagsSettings));
+
+    // ---------- Géo ----------
+
+    /// <summary>Lit content/villes.json au lancement de l'épreuve.</summary>
+    public Task StartGeo() => Mutate(g =>
+    {
+        List<GeoCity> cities;
+        try
+        {
+            cities = GeoContent.Load(GeoPath);
+        }
+        catch (QcmContentException ex)
+        {
+            throw new GameException(ex.Message);
+        }
+        CancelTimer();
+        g.StartGeo(cities);
+    });
+
+    public Task StartGeoWarmup() => Mutate(g =>
+    {
+        g.StartGeoWarmup();
+        StartTimerFor(g.GeoSettings.RoundSeconds);
+    });
+
+    public Task StartGeoRound() => Mutate(g =>
+    {
+        g.StartGeoRound();
+        StartTimerFor(g.GeoSettings.RoundSeconds);
+    });
+
+    public Task PlaceGeoGuess(string connectionId, double lat, double lon) => Mutate(g =>
+    {
+        if (!_playerByConnection.TryGetValue(connectionId, out var playerId))
+            throw new GameException("Tu n'as pas rejoint la partie.");
+        g.PlaceGeoGuess(playerId, lat, lon);
+    });
+
+    public Task ShowGeoResults() => Mutate(g => g.ShowGeoResults());
+    public Task EliminateGeoLoser(string? playerId) => Mutate(g => g.EliminateGeoLoser(playerId));
+    public Task UpdateGeoSettings(GeoSettings settings) => Mutate(g => g.UpdateGeoSettings(settings));
 
     // ---------- Voix ----------
 
@@ -369,7 +413,7 @@ public sealed class GameService(
         if (g is null)
         {
             return new HostStateDto(false, null, null, null, _contentError, nameof(Phase.Lobby), [], null, null, null, 0,
-                null, false, false, null, [], null, null, 0, false, null, null);
+                null, false, false, null, [], null, null, 0, false, null, null, null);
         }
 
         var revealed = g.Phase == Phase.Reveal;
@@ -397,7 +441,8 @@ public sealed class GameService(
             WordsLeft: g.WordsLeft,
             AllTurnsDone: g.AllTurnsDone,
             Flags: FlagsHostOf(g),
-            Voices: VoicesHostOf(g));
+            Voices: VoicesHostOf(g),
+            Geo: GeoHostOf(g));
     }
 
     private static TeamDto TeamOf(GameState g, Team t) => new(
@@ -425,7 +470,7 @@ public sealed class GameService(
         var player = g?.FindPlayer(playerId);
         if (g is null || player is null)
             return new PlayerStateDto(false, g?.Code, null, null, nameof(Phase.Lobby), null, null, null, null, false, null,
-                null, null, null, null, false, null, null);
+                null, null, null, null, false, null, null, null);
 
         int? myAnswer = g.Answers.TryGetValue(player.Id, out var a) ? a : null;
         return new PlayerStateDto(
@@ -446,7 +491,68 @@ public sealed class GameService(
             Word: g.Phase == Phase.SynonymsRunning && g.Turn?.GiverId == player.Id ? g.Turn.Word : null,
             Eliminated: player.Eliminated,
             Flags: FlagsPlayerOf(g, player),
-            Voices: VoicesPlayerOf(g, player));
+            Voices: VoicesPlayerOf(g, player),
+            Geo: GeoPlayerOf(g, player));
+    }
+
+    private static bool IsGeoPhase(GameState g) =>
+        g.Phase is Phase.GeoIntro or Phase.GeoPlaying or Phase.GeoReveal or Phase.GeoResults;
+
+    private static GeoPointDto? PointOf(GeoGuess? g) => g is null ? null : new GeoPointDto(g.Lat, g.Lon);
+
+    private static GeoHostDto? GeoHostOf(GameState g)
+    {
+        if (!IsGeoPhase(g)) return null;
+        var round = g.GeoRound;
+        var reveal = g.Phase == Phase.GeoReveal;
+        var inRound = g.Phase is Phase.GeoPlaying or Phase.GeoReveal;
+        return new GeoHostDto(
+            Round: round?.Number ?? 0,
+            RoundsTotal: g.GeoSettings.Rounds,
+            IsWarmup: round?.IsWarmup ?? false,
+            IsTieBreak: round?.IsTieBreak ?? false,
+            CityName: inRound ? round?.City.Name : null,
+            Target: reveal && round is not null ? new GeoPointDto(round.City.Lat, round.City.Lon) : null,
+            Players: g.Geo.Participants
+                .Select(id => g.FindPlayer(id))
+                .OfType<Player>()
+                .Select(p =>
+                {
+                    var guess = round?.Guesses.GetValueOrDefault(p.Id);
+                    var result = reveal ? round!.Results.GetValueOrDefault(p.Id) : null;
+                    // Pendant la manche, la TV montre seulement qui a posé son repère, pas où.
+                    return new GeoPlayerDto(p.Id, p.Pseudo, guess is not null, reveal ? PointOf(guess) : null,
+                        result?.DistanceKm, result?.Points);
+                })
+                .ToList(),
+            HasNextRound: g.HasNextGeoRound,
+            Losers: g.Phase == Phase.GeoResults
+                ? g.Geo.Losers.Select(id => g.FindPlayer(id)).OfType<Player>().Select(p => new TeamMemberDto(p.Id, p.Pseudo)).ToList()
+                : [],
+            EliminatedPseudo: g.FindPlayer(g.Geo.EliminatedId)?.Pseudo,
+            Settings: g.GeoSettings,
+            CanEditSettings: g.Phase != Phase.GeoPlaying);
+    }
+
+    private static GeoPlayerStateDto? GeoPlayerOf(GameState g, Player player)
+    {
+        if (!IsGeoPhase(g)) return null;
+        var round = g.GeoRound;
+        var reveal = g.Phase == Phase.GeoReveal;
+        var result = reveal ? round?.Results.GetValueOrDefault(player.Id) : null;
+        return new GeoPlayerStateDto(
+            Round: round?.Number ?? 0,
+            RoundsTotal: g.GeoSettings.Rounds,
+            IsWarmup: round?.IsWarmup ?? false,
+            IsTieBreak: round?.IsTieBreak ?? false,
+            Participant: g.Geo.Participants.Contains(player.Id),
+            CityName: g.Phase is Phase.GeoPlaying or Phase.GeoReveal ? round?.City.Name : null,
+            MyGuess: PointOf(round?.Guesses.GetValueOrDefault(player.Id)),
+            Target: reveal && round is not null ? new GeoPointDto(round.City.Lat, round.City.Lon) : null,
+            MyDistanceKm: result?.DistanceKm,
+            MyPoints: result?.Points,
+            Losers: g.Phase == Phase.GeoResults ? PseudosOf(g, g.Geo.Losers) : [],
+            EliminatedPseudo: g.FindPlayer(g.Geo.EliminatedId)?.Pseudo);
     }
 
     private static bool IsVoicesPhase(GameState g) =>
@@ -516,7 +622,10 @@ public sealed class GameService(
 
     /// <summary>Pendant l'épreuve des drapeaux, le classement affiché est celui de l'épreuve (reparti de zéro).</summary>
     private static IReadOnlyList<RankingEntry> RankingOf(GameState g) =>
-        IsFlagsPhase(g) ? g.FlagsRanking() : IsVoicesPhase(g) ? g.VoicesRanking() : g.Ranking();
+        IsFlagsPhase(g) ? g.FlagsRanking()
+        : IsVoicesPhase(g) ? g.VoicesRanking()
+        : IsGeoPhase(g) ? g.GeoRanking()
+        : g.Ranking();
 
     private FlagsHostDto? FlagsHostOf(GameState g)
     {

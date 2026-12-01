@@ -79,6 +79,39 @@ public sealed record VoicesPlayerStateDto(
     IReadOnlyList<string> Losers,
     string? EliminatedPseudo);
 
+public sealed record GeoPointDto(double Lat, double Lon);
+
+public sealed record GeoPlayerDto(string Id, string Pseudo, bool Placed, GeoPointDto? Guess, double? DistanceKm, int? Points);
+
+public sealed record GeoHostDto(
+    int Round,
+    int RoundsTotal,
+    bool IsWarmup,
+    bool IsTieBreak,
+    string? CityName,
+    /// <summary>Position de la ville : seulement à la révélation.</summary>
+    GeoPointDto? Target,
+    IReadOnlyList<GeoPlayerDto> Players,
+    bool HasNextRound,
+    IReadOnlyList<TeamMemberDto> Losers,
+    string? EliminatedPseudo,
+    GeoSettings Settings,
+    bool CanEditSettings);
+
+public sealed record GeoPlayerStateDto(
+    int Round,
+    int RoundsTotal,
+    bool IsWarmup,
+    bool IsTieBreak,
+    bool Participant,
+    string? CityName,
+    GeoPointDto? MyGuess,
+    GeoPointDto? Target,
+    double? MyDistanceKm,
+    int? MyPoints,
+    IReadOnlyList<string> Losers,
+    string? EliminatedPseudo);
+
 public sealed record HostPlayerDto(string Id, string Pseudo, bool Connected, bool HasAnswered, bool Eliminated);
 
 public sealed record HostStateDto(
@@ -103,7 +136,8 @@ public sealed record HostStateDto(
     int WordsLeft,
     bool AllTurnsDone,
     FlagsHostDto? Flags,
-    VoicesHostDto? Voices);
+    VoicesHostDto? Voices,
+    GeoHostDto? Geo);
 
 public sealed record PlayerStateDto(
     bool Joined,
@@ -125,6 +159,7 @@ public sealed record PlayerStateDto(
     string? Word,
     bool Eliminated,
     FlagsPlayerStateDto? Flags,
-    VoicesPlayerStateDto? Voices);
+    VoicesPlayerStateDto? Voices,
+    GeoPlayerStateDto? Geo);
 
 public sealed record JoinResult(bool Ok, string? PlayerId, string? Error);

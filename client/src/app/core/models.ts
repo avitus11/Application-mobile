@@ -17,7 +17,55 @@ export type Phase =
   | 'VoicesIntro'
   | 'VoicesPlaying'
   | 'VoicesReview'
-  | 'VoicesResults';
+  | 'VoicesResults'
+  | 'GeoIntro'
+  | 'GeoPlaying'
+  | 'GeoReveal'
+  | 'GeoResults';
+
+export interface GeoPoint {
+  lat: number;
+  lon: number;
+}
+
+export interface GeoSettings {
+  roundSeconds: number;
+  rounds: number;
+}
+
+export interface GeoHost {
+  round: number;
+  roundsTotal: number;
+  isWarmup: boolean;
+  isTieBreak: boolean;
+  cityName: string | null;
+  target: GeoPoint | null;
+  players: { id: string; pseudo: string; placed: boolean; guess: GeoPoint | null; distanceKm: number | null; points: number | null }[];
+  hasNextRound: boolean;
+  losers: { id: string; pseudo: string }[];
+  eliminatedPseudo: string | null;
+  settings: GeoSettings;
+  canEditSettings: boolean;
+}
+
+export interface GeoPlayer {
+  round: number;
+  roundsTotal: number;
+  isWarmup: boolean;
+  isTieBreak: boolean;
+  participant: boolean;
+  cityName: string | null;
+  myGuess: GeoPoint | null;
+  target: GeoPoint | null;
+  myDistanceKm: number | null;
+  myPoints: number | null;
+  losers: string[];
+  eliminatedPseudo: string | null;
+}
+
+/** 1234.5 → « 1 235 km » */
+export const formatKm = (km: number | null) =>
+  km === null ? '—' : `${Math.round(km).toLocaleString('fr-FR')} km`;
 
 export interface VoicesSettings {
   answerSeconds: number;
@@ -186,6 +234,7 @@ export interface HostState {
   allTurnsDone: boolean;
   flags: FlagsHost | null;
   voices: VoicesHost | null;
+  geo: GeoHost | null;
 }
 
 export interface PlayerState {
@@ -207,6 +256,7 @@ export interface PlayerState {
   eliminated: boolean;
   flags: FlagsPlayer | null;
   voices: VoicesPlayer | null;
+  geo: GeoPlayer | null;
 }
 
 export interface JoinResult {

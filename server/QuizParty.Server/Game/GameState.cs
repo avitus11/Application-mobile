@@ -40,6 +40,14 @@ public enum Phase
     VoicesReview,
     /// <summary>Voix : résultat de l'épreuve, élimination du dernier.</summary>
     VoicesResults,
+    /// <summary>Géo : présentation de l'épreuve, classement remis à zéro.</summary>
+    GeoIntro,
+    /// <summary>Géo : une ville est annoncée, les joueurs posent leur repère sur la carte.</summary>
+    GeoPlaying,
+    /// <summary>Géo : la vraie position et les repères de chacun s'affichent.</summary>
+    GeoReveal,
+    /// <summary>Géo : résultat de l'épreuve, élimination du plus bas score.</summary>
+    GeoResults,
 }
 
 public sealed class Player(string id, string pseudo)
@@ -120,6 +128,7 @@ public sealed partial class GameState
         _voicesParticipants.Remove(id);
         _voiceScores.Remove(id);
         _voiceTieScores.Remove(id);
+        _geo.Remove(id);
     }
 
     /// <summary>Affiche la question suivante et ouvre les réponses.</summary>

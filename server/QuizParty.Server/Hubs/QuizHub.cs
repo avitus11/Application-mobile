@@ -35,6 +35,12 @@ public sealed class QuizHub(GameService game, IConfiguration config) : Hub
     public Task StartFlagsWarmup() => Host(game.StartFlagsWarmup);
     public Task StartFlagsRound() => Host(game.StartFlagsRound);
     public Task ShowFlagsResults() => Host(game.ShowFlagsResults);
+    public Task StartGeo() => Host(game.StartGeo);
+    public Task StartGeoWarmup() => Host(game.StartGeoWarmup);
+    public Task StartGeoRound() => Host(game.StartGeoRound);
+    public Task ShowGeoResults() => Host(game.ShowGeoResults);
+    public Task EliminateGeoLoser(string? playerId) => Host(() => game.EliminateGeoLoser(playerId));
+    public Task UpdateGeoSettings(GeoSettings settings) => Host(() => game.UpdateGeoSettings(settings));
     public Task StartVoices() => Host(game.StartVoices);
     public Task StartVoicesWarmup() => Host(game.StartVoicesWarmup);
     public Task StartVoicesRound() => Host(game.StartVoicesRound);
@@ -57,6 +63,9 @@ public sealed class QuizHub(GameService game, IConfiguration config) : Hub
     public PlayerStateDto GetPlayerState() => game.GetPlayerState(Context.ConnectionId);
 
     public Task Answer(int choice) => Wrap(() => game.Answer(Context.ConnectionId, choice));
+
+    /// <summary>Repère posé sur la carte pendant une manche de l'épreuve Géo.</summary>
+    public Task PlaceGeoGuess(double lat, double lon) => Wrap(() => game.PlaceGeoGuess(Context.ConnectionId, lat, lon));
 
     /// <summary>Réponse tapée pendant un extrait de l'épreuve Voix.</summary>
     public Task SubmitVoiceAnswer(string text) => Wrap(() => game.SubmitVoiceAnswer(Context.ConnectionId, text));

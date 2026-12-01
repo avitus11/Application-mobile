@@ -50,6 +50,8 @@
       <app-flags-play [state]="s!" />
     } @else if (isVoicesStage()) {
       <app-voices-play [state]="s!" />
+    } @else if (isGeoStage()) {
+      <app-geo-play [state]="s!" />
     } @else {
     @switch (phase()) {
       @case ('Lobby') {

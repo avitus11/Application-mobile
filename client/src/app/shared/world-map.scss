@@ -1,0 +1,119 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+.wrap {
+  position: relative;
+  width: 100%;
+  border-radius: var(--qp-radius);
+  overflow: hidden;
+  background: #0e3a6b;
+  box-shadow: 0 8px 0 rgb(0 0 0 / 0.3);
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+
+  &.interactive {
+    cursor: crosshair;
+  }
+}
+
+.sea {
+  fill: #1d5a9a;
+}
+
+.land {
+  fill: #f2e2b8;
+}
+
+.borders {
+  fill: none;
+  stroke: #b49a6a;
+  stroke-width: 0.6;
+  vector-effect: non-scaling-stroke;
+}
+
+.link {
+  stroke: white;
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+  opacity: 0.85;
+}
+
+.marker {
+  path {
+    stroke: white;
+    stroke-width: 1.5;
+  }
+
+  .dot {
+    fill: white;
+  }
+
+  text {
+    font: 800 15px var(--qp-font);
+    fill: white;
+    paint-order: stroke;
+    stroke: rgb(0 0 0 / 0.75);
+    stroke-width: 4px;
+  }
+
+  &.me path {
+    fill: var(--qp-pink);
+  }
+
+  &.other path {
+    fill: var(--qp-violet);
+  }
+
+  &.target {
+    path {
+      fill: var(--qp-yellow);
+      stroke: var(--qp-ink);
+    }
+
+    .halo {
+      fill: rgb(255 201 60 / 0.35);
+      animation: halo 1.2s ease-in-out infinite alternate;
+    }
+
+    text {
+      fill: var(--qp-yellow);
+      font-size: 18px;
+    }
+  }
+}
+
+@keyframes halo {
+  to {
+    r: 18;
+  }
+}
+
+.zoom-buttons {
+  position: absolute;
+  right: 0.5rem;
+  top: 0.5rem;
+  display: grid;
+  gap: 0.35rem;
+
+  button {
+    width: 2.4rem;
+    height: 2.4rem;
+    border: 0;
+    border-radius: 0.7rem;
+    background: rgb(27 11 51 / 0.75);
+    color: white;
+    font: inherit;
+    font-size: 1.3rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+}
