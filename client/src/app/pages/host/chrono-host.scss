@@ -99,56 +99,51 @@ app-countdown {
   width: min(100%, 900px);
 }
 
-.events {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  width: min(100%, 1100px);
+.timeline {
+  width: min(100%, 1400px);
   display: grid;
   gap: 0.8rem;
+}
 
-  li {
-    display: flex;
-    align-items: center;
-    gap: 1.25rem;
-    padding: 1rem 1.5rem;
-    border-radius: var(--qp-radius);
-    background: var(--qp-white);
-    color: var(--qp-ink);
-    box-shadow: 0 6px 0 rgb(0 0 0 / 0.3);
-    text-align: left;
+.cards {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  // Les cartes doivent tenir au-dessus de la barre de commandes.
+  max-height: calc(100dvh - 380px);
+
+  app-chrono-card {
     animation: qp-pop 0.4s ease-out both;
   }
+}
 
-  .bullet,
-  .year {
-    display: grid;
-    place-items: center;
-    flex: none;
-    min-width: 4.5rem;
-    height: 3.2rem;
-    padding: 0 0.8rem;
-    border-radius: 0.8rem;
-    background: var(--qp-violet);
-    color: white;
-    font-size: 1.6rem;
-    font-weight: 900;
-  }
+.reveal .cards {
+  padding-top: 1rem;
 
-  .year {
-    min-width: 9rem;
-    background: var(--qp-yellow);
-    color: var(--qp-ink);
-  }
-
-  .text {
-    font-size: clamp(1.4rem, 2.4vw, 2rem);
-    font-weight: 900;
-    line-height: 1.15;
-  }
-
-  &.reveal li {
+  app-chrono-card {
     animation: slide-in 0.45s ease-out both;
+  }
+}
+
+.axis {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 0.5rem 0.4rem;
+  border-bottom: 4px solid var(--qp-yellow);
+  color: var(--qp-yellow);
+  font-size: 1.2rem;
+  font-weight: 900;
+
+  &::after {
+    content: '';
+    position: absolute;
+    right: -2px;
+    bottom: -12px;
+    border: 10px solid transparent;
+    border-left: 16px solid var(--qp-yellow);
+    border-right: 0;
   }
 }
 

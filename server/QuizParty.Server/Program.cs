@@ -18,6 +18,24 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 app.MapHub<QuizHub>("/hub");
 
+// Images de la Chronologie : désignées par leur numéro dans la manche en cours, jamais par leur nom de fichier.
+app.MapGet("/api/chrono/image", (int i, GameService game) =>
+{
+    var path = game.ChronoImagePath(i);
+    if (path is null) return Results.NotFound();
+    var contentType = Path.GetExtension(path).ToLowerInvariant() switch
+    {
+        ".jpg" or ".jpeg" => "image/jpeg",
+        ".png" => "image/png",
+        ".webp" => "image/webp",
+        ".gif" => "image/gif",
+        ".svg" => "image/svg+xml",
+        ".avif" => "image/avif",
+        _ => "application/octet-stream",
+    };
+    return Results.File(path, contentType);
+});
+
 // Extrait audio de l'épreuve Voix : servi uniquement au PC animateur (les téléphones ne peuvent pas
 // le télécharger, et le nom du fichier n'est jamais envoyé : il pourrait trahir la réponse).
 app.MapGet("/api/voix/audio", (HttpContext http, GameService game, IConfiguration config) =>

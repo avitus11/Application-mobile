@@ -112,7 +112,11 @@ public sealed record GeoPlayerStateDto(
     IReadOnlyList<string> Losers,
     string? EliminatedPseudo);
 
-public sealed record ChronoEventDto(int Id, string Label, int? Year);
+/// <summary>
+/// Un événement à l'écran. L'image passe par une adresse neutre (numéro dans la manche) :
+/// le nom du fichier pourrait trahir la date.
+/// </summary>
+public sealed record ChronoEventDto(int Id, string Label, int? Year, string? Emoji, string? ImageUrl);
 
 public sealed record ChronoPlayerResultDto(string Id, string Pseudo, bool Submitted, int? Good);
 

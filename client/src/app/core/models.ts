@@ -31,6 +31,8 @@ export interface ChronoEvent {
   id: number;
   label: string;
   year: number | null;
+  emoji: string | null;
+  imageUrl: string | null;
 }
 
 export interface ChronoSettings {

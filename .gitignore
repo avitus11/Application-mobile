@@ -20,3 +20,7 @@ Thumbs.db
 # Extraits audio de l'épreuve Voix : gardés sur le PC uniquement (dépôt public, droits d'auteur)
 content/voix/*
 !content/voix/exemple.mp3
+
+# Images de la Chronologie : gardées sur le PC uniquement (dépôt public, droits d'auteur)
+content/chronologie/*
+!content/chronologie/LISEZMOI.txt

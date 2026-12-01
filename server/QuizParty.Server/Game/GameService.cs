@@ -43,6 +43,9 @@ public sealed class GameService(
     private string GeoPath =>
         Path.GetFullPath(Path.Combine(env.ContentRootPath, config["Quiz:GeoPath"] ?? "../../content/villes.json"));
 
+    public string ChronoImageFolder =>
+        Path.GetFullPath(Path.Combine(env.ContentRootPath, config["Quiz:ChronoImageFolder"] ?? "../../content/chronologie"));
+
     private string ChronoPath =>
         Path.GetFullPath(Path.Combine(env.ContentRootPath, config["Quiz:ChronoPath"] ?? "../../content/chronologie.json"));
 
@@ -204,7 +207,7 @@ public sealed class GameService(
         List<ChronoEvent> events;
         try
         {
-            events = ChronoContent.Load(ChronoPath);
+            events = ChronoContent.Load(ChronoPath, ChronoImageFolder);
         }
         catch (QcmContentException ex)
         {
@@ -232,6 +235,18 @@ public sealed class GameService(
             throw new GameException("Tu n'as pas rejoint la partie.");
         g.SubmitChronoOrder(playerId, order);
     });
+
+    /// <summary>Chemin de l'image du n-ième événement de la manche en cours (null si aucune).</summary>
+    public string? ChronoImagePath(int index)
+    {
+        lock (_lock)
+        {
+            if (_game is not { Phase: Phase.ChronoPlaying or Phase.ChronoReveal, ChronoRound: { } round }) return null;
+            if (index < 0 || index >= round.Events.Count || round.Events[index].Image is not { Length: > 0 } file) return null;
+            var path = Path.GetFullPath(Path.Combine(ChronoImageFolder, file));
+            return path.StartsWith(ChronoImageFolder, StringComparison.Ordinal) && File.Exists(path) ? path : null;
+        }
+    }
 
     public Task ShowChronoResults() => Mutate(g => g.ShowChronoResults());
     public Task EliminateChronoLoser(string? playerId) => Mutate(g => g.EliminateChronoLoser(playerId));
@@ -550,7 +565,12 @@ public sealed class GameService(
         if (round is null || g.Phase is not (Phase.ChronoPlaying or Phase.ChronoReveal)) return [];
         var reveal = g.Phase == Phase.ChronoReveal;
         var indices = correctOrder && reveal ? round.CorrectOrder : Enumerable.Range(0, round.Events.Count);
-        return indices.Select(i => new ChronoEventDto(i, round.Events[i].Label, reveal ? round.Events[i].Year : null)).ToList();
+        return indices.Select(i =>
+        {
+            var e = round.Events[i];
+            var imageUrl = string.IsNullOrWhiteSpace(e.Image) ? null : $"/api/chrono/image?i={i}&r={round.GetHashCode():x}";
+            return new ChronoEventDto(i, e.Label, reveal ? e.Year : null, e.Emoji, imageUrl);
+        }).ToList();
     }
 
     private static ChronoHostDto? ChronoHostOf(GameState g)

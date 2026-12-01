@@ -18,7 +18,7 @@ Application de quiz à jouer entre amis, dans la même pièce. L'écran animateu
 
 - **Où est-ce ? (élimination)** : le nom d'une ville s'affiche, les joueurs la placent sur la carte du monde de leur téléphone (zoom à deux doigts, un toucher pour poser son repère, déplaçable jusqu'à la fin du chrono). 10 manches de 30 s. Pile dessus = 1000 points, ~600 à 500 km, ~370 à 1000 km, presque rien au-delà de 3000 km. À la révélation, la TV montre la ville, les repères de chacun et les distances. Le plus bas total est éliminé ; départage par une manche entre ex æquo, ou choix de l'animateur. Tour de chauffe et ⚙ Règles (temps, nombre de manches).
 
-- **Chronologie (élimination)** : 12 manches de 30 s. À chaque manche, 4 événements historiques sont tirés au hasard (ils peuvent revenir d'une manche à l'autre, jamais deux de la même année ensemble) et s'affichent sans leur date. Sur le téléphone, on les remet dans l'ordre (glisser-déposer ou flèches ▲▼) puis on valide ; on peut changer et revalider jusqu'à la fin du chrono, sans validation la manche rapporte 0. 1 point par événement bien placé. Correction avec les dates sur la TV et le téléphone. Le plus bas total est éliminé. Tour de chauffe et ⚙ Règles (temps, nombre d'événements, nombre de manches).
+- **Chronologie (élimination)** : 12 manches de 30 s. À chaque manche, 4 événements historiques sont tirés au hasard (ils peuvent revenir d'une manche à l'autre, jamais deux de la même année ensemble) et s'affichent sans leur date, sous forme de cartes (illustration + légende). Sur le téléphone, on les range de gauche à droite (glisser-déposer ou flèches ◀▶) puis on valide ; on peut changer et revalider jusqu'à la fin du chrono, sans validation la manche rapporte 0. 1 point par événement bien placé. Correction avec les dates sur la TV et le téléphone. Le plus bas total est éliminé. Tour de chauffe et ⚙ Règles (temps, nombre d'événements, nombre de manches).
 
 À venir : tableau final, sons.
 
@@ -83,7 +83,7 @@ Les extraits de **Qui parle ?** se préparent dans [`content/voix.json`](content
 
 Les villes de **Où est-ce ?** sont dans [`content/villes.json`](content/villes.json) (95 villes : France, outre-mer et monde), avec leurs coordonnées. Ajoute ou retire des villes librement ; le fichier est relu à chaque lancement de l'épreuve. La carte du monde (`client/public/map`, données [Natural Earth](https://www.naturalearthdata.com/) via world-atlas, domaine public / ISC) est intégrée à l'appli : pas besoin d'internet.
 
-Les événements de la **Chronologie** sont dans [`content/chronologie.json`](content/chronologie.json) : 118 événements de l'Antiquité à 2024, chacun avec son année (négative avant J.-C.). Le fichier est relu à chaque lancement de l'épreuve.
+Les événements de la **Chronologie** sont dans [`content/chronologie.json`](content/chronologie.json) : 118 événements de l'Antiquité à 2024, chacun avec son année (négative avant J.-C.) et un emoji d'illustration. Pour mettre une vraie image, dépose-la dans `content/chronologie/` et ajoute `"image": "fichier.jpg"` à l'événement : elle remplace l'emoji (les images ne sont pas envoyées sur GitHub, et les téléphones ne voient jamais le nom du fichier, qui pourrait trahir la date). Le fichier est relu à chaque lancement de l'épreuve.
 
 Les fichiers sont relus à chaque **Nouvelle partie** : pas besoin de redémarrer le serveur. S'il contient une erreur, l'écran animateur affiche le numéro de la question en cause.
 

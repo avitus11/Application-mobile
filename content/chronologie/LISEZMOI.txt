@@ -1,0 +1,3 @@
+Dépose ici les images des événements de la Chronologie (jpg, png, webp, gif, svg),
+puis indique le nom du fichier dans content/chronologie.json avec la clé "image".
+Ces images ne sont pas envoyées sur GitHub.

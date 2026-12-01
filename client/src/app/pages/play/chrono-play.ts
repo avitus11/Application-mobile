@@ -1,13 +1,14 @@
-import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
+import { CdkDrag, CdkDragDrop, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { ChronoEvent, PlayerState, formatYear } from '../../core/models';
 import { QuizHubService } from '../../core/quiz-hub.service';
 import { Countdown } from '../../shared/countdown';
+import { ChronoCard } from '../../shared/chrono-card';
 
 /** Écran du téléphone pendant la Chronologie : remettre les événements dans l'ordre. */
 @Component({
   selector: 'app-chrono-play',
-  imports: [Countdown, CdkDropList, CdkDrag, CdkDragHandle],
+  imports: [Countdown, CdkDropList, CdkDrag, ChronoCard],
   template: `
     @let s = state();
     @let c = s.chrono!;
@@ -44,26 +45,26 @@ import { Countdown } from '../../shared/countdown';
       <section class="message">
         <div class="emoji">⏳</div>
         <h2>Chronologie</h2>
-        <p>Remets les événements dans l’ordre, du plus ancien au plus récent. Fais-les glisser ou utilise les flèches.</p>
+        <p>Remets les événements dans l’ordre, du plus ancien (à gauche) au plus récent (à droite). Fais glisser les cartes ou utilise les flèches.</p>
       </section>
     } @else if (s.phase === 'ChronoPlaying') {
       <section class="round">
         <p class="label">{{ label() }}</p>
         <app-countdown [timer]="s.timer" />
-        <p class="edge">⬆ Plus ancien</p>
-        <ol class="events" cdkDropList (cdkDropListDropped)="drop($event)">
+        <div class="edges"><span>← Plus ancien</span><span>Plus récent →</span></div>
+        <div class="row" cdkDropList cdkDropListOrientation="horizontal" (cdkDropListDropped)="drop($event)">
           @for (e of order(); track e.id; let i = $index, first = $first, last = $last) {
-            <li cdkDrag cdkDragLockAxis="y" class="event">
+            <div class="slot" cdkDrag cdkDragLockAxis="x">
               <span class="pos">{{ i + 1 }}</span>
-              <span class="text" cdkDragHandle>{{ e.label }}</span>
-              <span class="arrows">
-                <button type="button" (click)="move(i, -1)" [disabled]="first" aria-label="Monter">▲</button>
-                <button type="button" (click)="move(i, 1)" [disabled]="last" aria-label="Descendre">▼</button>
-              </span>
-            </li>
+              <app-chrono-card [event]="e" />
+              <div class="arrows">
+                <button type="button" (click)="move(i, -1)" [disabled]="first" aria-label="Plus tôt">◀</button>
+                <button type="button" (click)="move(i, 1)" [disabled]="last" aria-label="Plus tard">▶</button>
+              </div>
+            </div>
           }
-        </ol>
-        <p class="edge">⬇ Plus récent</p>
+        </div>
+        <p class="hint">Fais glisser les cartes ou utilise les flèches.</p>
         <button type="button" class="qp-btn" [class.green]="!sent()" [class.ghost]="sent()" (click)="send()" [disabled]="sent()">
           {{ sent() ? 'Ordre validé ✓' : c.myOrder ? 'Valider le nouvel ordre' : 'Valider cet ordre' }}
         </button>
@@ -80,16 +81,15 @@ import { Countdown } from '../../shared/countdown';
             <small>pour s’échauffer</small>
           }
         </div>
-        <p class="edge">Le bon ordre</p>
-        <ol class="events reveal">
+        <div class="edges"><span>Le bon ordre : ← Plus ancien</span><span>Plus récent →</span></div>
+        <div class="row reveal">
           @for (e of correct(); track e.id; let i = $index) {
-            <li class="event" [class.ok]="c.myOrder?.[i] === e.id" [class.ko]="c.myOrder && c.myOrder[i] !== e.id">
+            <div class="slot" [class.ok]="c.myOrder?.[i] === e.id" [class.ko]="c.myOrder && c.myOrder[i] !== e.id">
+              <app-chrono-card [event]="e" />
               <span class="pos">{{ c.myOrder?.[i] === e.id ? '✓' : '✗' }}</span>
-              <span class="text">{{ e.label }}</span>
-              <span class="year">{{ year(e.year) }}</span>
-            </li>
+            </div>
           }
-        </ol>
+        </div>
       </section>
     }
   `,

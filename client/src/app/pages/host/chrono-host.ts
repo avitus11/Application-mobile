@@ -1,11 +1,12 @@
 import { Component, computed, input } from '@angular/core';
 import { HostState, formatYear } from '../../core/models';
 import { Countdown } from '../../shared/countdown';
+import { ChronoCard } from '../../shared/chrono-card';
 
 /** Partie centrale de l'écran animateur pendant la Chronologie. */
 @Component({
   selector: 'app-chrono-host',
-  imports: [Countdown],
+  imports: [Countdown, ChronoCard],
   template: `
     @let s = state();
     @let c = s.chrono!;
@@ -15,7 +16,7 @@ import { Countdown } from '../../shared/countdown';
           <h1 class="qp-logo title">Chronologie</h1>
           <ol class="rules">
             <li><strong>{{ c.settings.eventsPerRound }} événements</strong> historiques s’affichent, sans leur date.</li>
-            <li>Sur ton téléphone, remets-les dans l’ordre, <strong>du plus ancien au plus récent</strong>, puis valide.</li>
+            <li>Sur ton téléphone, range-les de gauche à droite, <strong>du plus ancien au plus récent</strong>, puis valide.</li>
             <li><strong>{{ c.settings.roundSeconds }} s</strong> par manche, <strong>1 point par événement bien placé</strong>.</li>
             <li><strong>{{ c.settings.rounds }} manches</strong>. Classement remis à zéro : <strong>le plus bas score est éliminé</strong>.</li>
           </ol>
@@ -57,18 +58,16 @@ import { Countdown } from '../../shared/countdown';
             <h2 class="ask">Le bon ordre</h2>
           }
 
-          <ol class="events" [class.reveal]="s.phase === 'ChronoReveal'">
-            @for (e of c.events; track e.id; let i = $index) {
-              <li [style.animation-delay.ms]="i * 120">
-                @if (s.phase === 'ChronoReveal') {
-                  <span class="year">{{ year(e.year) }}</span>
-                } @else {
-                  <span class="bullet">?</span>
-                }
-                <span class="text">{{ e.label }}</span>
-              </li>
+          <div class="timeline" [class.reveal]="s.phase === 'ChronoReveal'">
+            @if (s.phase === 'ChronoReveal') {
+              <div class="axis"><span>Plus ancien</span><span>Plus récent</span></div>
             }
-          </ol>
+            <div class="cards">
+              @for (e of c.events; track e.id; let i = $index) {
+                <app-chrono-card [event]="e" size="big" [style.animation-delay.ms]="i * 150" />
+              }
+            </div>
+          </div>
 
           @if (s.phase === 'ChronoPlaying') {
             <ul class="chips placed">

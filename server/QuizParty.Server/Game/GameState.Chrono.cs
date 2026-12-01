@@ -2,8 +2,11 @@ using System.Text.Json;
 
 namespace QuizParty.Server.Game;
 
-/// <summary>Un événement historique daté (année négative = avant J.-C.).</summary>
-public sealed record ChronoEvent(string Label, int Year);
+/// <summary>
+/// Un événement historique daté (année négative = avant J.-C.), illustré par un emoji
+/// ou par une image facultative déposée dans content/chronologie/.
+/// </summary>
+public sealed record ChronoEvent(string Label, int Year, string? Emoji = null, string? Image = null);
 
 public sealed record ChronoFile(List<ChronoEvent> Events);
 
@@ -54,8 +57,8 @@ public sealed partial class GameState
     {
         if (!CanStartElimination())
             throw new GameException("Impossible de lancer la Chronologie maintenant (termine d'abord l'épreuve en cours).");
-        if (events.Select(e => e.Year).Distinct().Count() < ChronoSettings.MaxEvents)
-            throw new GameException($"Il faut au moins {ChronoSettings.MaxEvents} événements d'années différentes dans chronologie.json.");
+        if (events.Select(e => e.Year).Distinct().Count() < ChronoSettings.EventsPerRound)
+            throw new GameException($"Il faut au moins {ChronoSettings.EventsPerRound} événements d'années différentes dans chronologie.json.");
 
         _chrono.Start(AlivePlayerIds());
         _chronoEvents = [.. events];
@@ -170,7 +173,10 @@ public static class ChronoContent
         AllowTrailingCommas = true,
     };
 
-    public static List<ChronoEvent> Load(string path)
+    public static readonly IReadOnlySet<string> ImageExtensions =
+        new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg", ".avif" };
+
+    public static List<ChronoEvent> Load(string path, string imageFolder)
     {
         if (!File.Exists(path)) throw new QcmContentException($"Fichier des événements introuvable : {Path.GetFullPath(path)}");
         ChronoFile? file;
@@ -189,6 +195,13 @@ public static class ChronoContent
             .Select((e, i) => e is null || string.IsNullOrWhiteSpace(e.Label) ? $"Événement {i + 1} : texte manquant (\"label\")." : null)
             .OfType<string>()
             .ToList();
+        foreach (var e in events.Where(e => !string.IsNullOrWhiteSpace(e?.Image)))
+        {
+            if (!ImageExtensions.Contains(Path.GetExtension(e.Image!)))
+                errors.Add($"{e.Label} : format d'image non pris en charge ({e.Image}).");
+            else if (!File.Exists(Path.Combine(imageFolder, e.Image!)))
+                errors.Add($"{e.Label} : image introuvable dans content/chronologie/ : {e.Image}");
+        }
         if (events.Count == 0) errors.Add("chronologie.json ne contient aucun événement (clé \"events\").");
         if (errors.Count > 0) throw new QcmContentException(string.Join(Environment.NewLine, errors));
         return events;
