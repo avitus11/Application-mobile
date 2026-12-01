@@ -45,26 +45,26 @@ import { ChronoCard } from '../../shared/chrono-card';
       <section class="message">
         <div class="emoji">⏳</div>
         <h2>Chronologie</h2>
-        <p>Remets les événements dans l’ordre, du plus ancien (à gauche) au plus récent (à droite). Fais glisser les cartes ou utilise les flèches.</p>
+        <p>Remets les événements dans l’ordre, du plus ancien (en haut) au plus récent (en bas). Fais-les glisser ou utilise les flèches.</p>
       </section>
     } @else if (s.phase === 'ChronoPlaying') {
       <section class="round">
         <p class="label">{{ label() }}</p>
         <app-countdown [timer]="s.timer" />
-        <div class="edges"><span>← Plus ancien</span><span>Plus récent →</span></div>
-        <div class="row" cdkDropList cdkDropListOrientation="horizontal" (cdkDropListDropped)="drop($event)">
+        <p class="edge">⬆ Plus ancien</p>
+        <div class="list" cdkDropList (cdkDropListDropped)="drop($event)">
           @for (e of order(); track e.id; let i = $index, first = $first, last = $last) {
-            <div class="slot" cdkDrag cdkDragLockAxis="x">
+            <div class="slot" cdkDrag cdkDragLockAxis="y">
               <span class="pos">{{ i + 1 }}</span>
-              <app-chrono-card [event]="e" />
-              <div class="arrows">
-                <button type="button" (click)="move(i, -1)" [disabled]="first" aria-label="Plus tôt">◀</button>
-                <button type="button" (click)="move(i, 1)" [disabled]="last" aria-label="Plus tard">▶</button>
-              </div>
+              <app-chrono-card [event]="e" size="row" />
+              <span class="arrows">
+                <button type="button" (click)="move(i, -1)" [disabled]="first" aria-label="Plus tôt">▲</button>
+                <button type="button" (click)="move(i, 1)" [disabled]="last" aria-label="Plus tard">▼</button>
+              </span>
             </div>
           }
         </div>
-        <p class="hint">Fais glisser les cartes ou utilise les flèches.</p>
+        <p class="edge">⬇ Plus récent</p>
         <button type="button" class="qp-btn" [class.green]="!sent()" [class.ghost]="sent()" (click)="send()" [disabled]="sent()">
           {{ sent() ? 'Ordre validé ✓' : c.myOrder ? 'Valider le nouvel ordre' : 'Valider cet ordre' }}
         </button>
@@ -81,12 +81,12 @@ import { ChronoCard } from '../../shared/chrono-card';
             <small>pour s’échauffer</small>
           }
         </div>
-        <div class="edges"><span>Le bon ordre : ← Plus ancien</span><span>Plus récent →</span></div>
-        <div class="row reveal">
+        <p class="edge">Le bon ordre, du plus ancien au plus récent</p>
+        <div class="list reveal">
           @for (e of correct(); track e.id; let i = $index) {
             <div class="slot" [class.ok]="c.myOrder?.[i] === e.id" [class.ko]="c.myOrder && c.myOrder[i] !== e.id">
-              <app-chrono-card [event]="e" />
               <span class="pos">{{ c.myOrder?.[i] === e.id ? '✓' : '✗' }}</span>
+              <app-chrono-card [event]="e" size="row" />
             </div>
           }
         </div>

@@ -6,7 +6,7 @@ import { ChronoEvent, formatYear } from '../core/models';
   selector: 'app-chrono-card',
   template: `
     @let e = event();
-    <div class="card" [class.big]="size() === 'big'">
+    <div class="card" [class.big]="size() === 'big'" [class.row]="size() === 'row'">
       @if (e.year !== null) {
         <span class="year">{{ year(e.year) }}</span>
       }
@@ -48,10 +48,16 @@ import { ChronoEvent, formatYear } from '../core/models';
     .big .emoji { font-size: clamp(4rem, 7vw, 6.5rem); }
     .big .caption { padding: 0.8rem 0.9rem 1rem; font-size: clamp(1.1rem, 1.7vw, 1.6rem); line-height: 1.2; }
     .big .year { top: 0.6rem; padding: 0.2rem 1rem; font-size: clamp(1.3rem, 2vw, 2rem); }
+    /* Téléphone : vignette à gauche, légende à droite, une ligne par événement */
+    .row { flex-direction: row; align-items: center; min-height: 4.2rem; }
+    .row .picture { flex: none; width: 5rem; height: 100%; min-height: 4.2rem; aspect-ratio: auto; }
+    .row .emoji { font-size: 2rem; }
+    .row .caption { padding: 0.5rem 0.6rem; font-size: 0.95rem; text-align: left; overflow-wrap: normal; }
+    .row .year { position: static; translate: none; order: 3; margin-right: 0.5rem; font-size: 0.85rem; box-shadow: none; }
   `,
 })
 export class ChronoCard {
   readonly event = input.required<ChronoEvent>();
-  readonly size = input<'small' | 'big'>('small');
+  readonly size = input<'small' | 'big' | 'row'>('small');
   protected readonly year = formatYear;
 }
