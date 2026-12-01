@@ -33,6 +33,8 @@
         <span class="progress">Élimination · Qui parle ?</span>
       } @else if (isGeoStage()) {
         <span class="progress">Élimination · Où est-ce ?</span>
+      } @else if (isChronoStage()) {
+        <span class="progress">Élimination · Chronologie</span>
       }
     </header>
 
@@ -44,6 +46,8 @@
       <app-voices-host [state]="s!" />
     } @else if (isGeoStage()) {
       <app-geo-host [state]="s!" />
+    } @else if (isChronoStage()) {
+      <app-chrono-host [state]="s!" />
     } @else {
     @switch (phase()) {
       <!-- Salon : on attend les joueurs -->
@@ -145,6 +149,9 @@
     @if (showFlagsSettings() && isGeoStage() && s!.geo?.canEditSettings) {
       <app-geo-settings [settings]="s!.geo!.settings" (closed)="showFlagsSettings.set(false)" />
     }
+    @if (showFlagsSettings() && isChronoStage() && s!.chrono?.canEditSettings) {
+      <app-chrono-settings [settings]="s!.chrono!.settings" (closed)="showFlagsSettings.set(false)" />
+    }
 
     <!-- Barre de commandes de l'animateur -->
     <footer class="controls">
@@ -230,6 +237,31 @@
           @case ('Duos') {
             <button class="qp-btn green" (click)="hub.call('StartSynonyms')">Passer aux Synonymes</button>
           }
+          @case ('ChronoIntro') {
+            <button class="qp-btn ghost" (click)="hub.call('StartChronoWarmup')">Tour de chauffe</button>
+            <button class="qp-btn pink" (click)="hub.call('StartChronoRound')">Lancer la manche 1</button>
+          }
+          @case ('ChronoReveal') {
+            @if (s!.chrono?.isWarmup) {
+              <button class="qp-btn ghost" (click)="hub.call('StartChronoWarmup')">Refaire un tour de chauffe</button>
+              <button class="qp-btn pink" (click)="hub.call('StartChronoRound')">Lancer la manche 1</button>
+            } @else if (s!.chrono?.hasNextRound) {
+              <button class="qp-btn pink" (click)="hub.call('StartChronoRound')">Manche suivante ({{ (s!.chrono?.round ?? 0) + 1 }})</button>
+            } @else {
+              <button class="qp-btn green" (click)="hub.call('ShowChronoResults')">Voir qui est éliminé</button>
+            }
+          }
+          @case ('ChronoResults') {
+            @if (s!.chrono?.eliminatedPseudo) {
+            } @else if (s!.chrono?.losers?.length === 1) {
+              <button class="qp-btn danger" (click)="hub.call('EliminateChronoLoser', null)">Éliminer {{ s!.chrono?.losers?.[0]?.pseudo }}</button>
+            } @else {
+              <button class="qp-btn pink" (click)="hub.call('StartChronoRound')">Manche de départage</button>
+              @for (l of s!.chrono?.losers ?? []; track l.id) {
+                <button class="qp-btn danger" (click)="hub.call('EliminateChronoLoser', l.id)">Éliminer {{ l.pseudo }}</button>
+              }
+            }
+          }
           @case ('GeoIntro') {
             <button class="qp-btn ghost" (click)="hub.call('StartGeoWarmup')">Tour de chauffe</button>
             <button class="qp-btn pink" (click)="hub.call('StartGeoRound')">Lancer la manche 1</button>
@@ -273,10 +305,11 @@
           <button class="qp-btn ghost" (click)="hub.call('StartFlags')">Drapeaux</button>
           <button class="qp-btn ghost" (click)="hub.call('StartVoices')">Qui parle ?</button>
           <button class="qp-btn ghost" (click)="hub.call('StartGeo')">Où est-ce ?</button>
+          <button class="qp-btn ghost" (click)="hub.call('StartChrono')">Chronologie</button>
         }
       </div>
       <div class="side-actions">
-        @if ((isFlagsStage() && s!.flags?.canEditSettings) || (isVoicesStage() && s!.voices?.canEditSettings) || (isGeoStage() && s!.geo?.canEditSettings)) {
+        @if ((isFlagsStage() && s!.flags?.canEditSettings) || (isVoicesStage() && s!.voices?.canEditSettings) || (isGeoStage() && s!.geo?.canEditSettings) || (isChronoStage() && s!.chrono?.canEditSettings)) {
           <button class="qp-btn ghost" (click)="showFlagsSettings.set(true)">⚙ Règles</button>
         }
         <button class="qp-btn blue" (click)="toggleScores()">

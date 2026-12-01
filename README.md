@@ -18,7 +18,9 @@ Application de quiz à jouer entre amis, dans la même pièce. L'écran animateu
 
 - **Où est-ce ? (élimination)** : le nom d'une ville s'affiche, les joueurs la placent sur la carte du monde de leur téléphone (zoom à deux doigts, un toucher pour poser son repère, déplaçable jusqu'à la fin du chrono). 10 manches de 30 s. Pile dessus = 1000 points, ~600 à 500 km, ~370 à 1000 km, presque rien au-delà de 3000 km. À la révélation, la TV montre la ville, les repères de chacun et les distances. Le plus bas total est éliminé ; départage par une manche entre ex æquo, ou choix de l'animateur. Tour de chauffe et ⚙ Règles (temps, nombre de manches).
 
-À venir : épreuve Chronologie, tableau final, sons.
+- **Chronologie (élimination)** : 12 manches de 30 s. À chaque manche, 4 événements historiques sont tirés au hasard (ils peuvent revenir d'une manche à l'autre, jamais deux de la même année ensemble) et s'affichent sans leur date. Sur le téléphone, on les remet dans l'ordre (glisser-déposer ou flèches ▲▼) puis on valide ; on peut changer et revalider jusqu'à la fin du chrono, sans validation la manche rapporte 0. 1 point par événement bien placé. Correction avec les dates sur la TV et le téléphone. Le plus bas total est éliminé. Tour de chauffe et ⚙ Règles (temps, nombre d'événements, nombre de manches).
+
+À venir : tableau final, sons.
 
 ## Prérequis
 
@@ -48,9 +50,11 @@ Joueurs (même Wi-Fi)         : http://192.168.x.x:5000/play
 7. **Épreuve Qui parle ?** → **Lancer l'extrait 1** (l'extrait se joue tout seul sur la TV ; **↻ Réécouter** si besoin) → correction (clic sur une réponse pour la valider ou la refuser) → **Extrait suivant** … → **Voir qui est éliminé**.
 8. **Où est-ce ?** → **Lancer la manche 1** → révélation automatique à la fin du chrono → **Manche suivante** … → **Voir qui est éliminé**.
 
-Les épreuves d'élimination se lancent depuis la barre du bas (« Élimination : Drapeaux / Qui parle ? / Où est-ce ? ») après le QCM, pendant les Synonymes, ou une fois l'éliminé de l'épreuve précédente désigné.
+9. **Chronologie** → **Lancer la manche 1** → correction automatique à la fin du chrono → **Manche suivante** … → **Voir qui est éliminé**.
 
-9. **Afficher les scores** montre le classement sur la TV et sur les téléphones, au moment que tu choisis.
+Les épreuves d'élimination se lancent depuis la barre du bas (« Élimination : Drapeaux / Qui parle ? / Où est-ce ? / Chronologie ») après le QCM, pendant les Synonymes, ou une fois l'éliminé de l'épreuve précédente désigné.
+
+10. **Afficher les scores** montre le classement sur la TV et sur les téléphones, au moment que tu choisis.
 
 > **Pare-feu Windows** : au premier lancement, Windows demande d'autoriser `QuizParty.Server`. Accepte pour les **réseaux privés**, et vérifie que le Wi-Fi de la maison est bien déclaré comme réseau privé. Sans ça, les téléphones ne peuvent pas se connecter.
 
@@ -79,6 +83,8 @@ Les extraits de **Qui parle ?** se préparent dans [`content/voix.json`](content
 
 Les villes de **Où est-ce ?** sont dans [`content/villes.json`](content/villes.json) (95 villes : France, outre-mer et monde), avec leurs coordonnées. Ajoute ou retire des villes librement ; le fichier est relu à chaque lancement de l'épreuve. La carte du monde (`client/public/map`, données [Natural Earth](https://www.naturalearthdata.com/) via world-atlas, domaine public / ISC) est intégrée à l'appli : pas besoin d'internet.
 
+Les événements de la **Chronologie** sont dans [`content/chronologie.json`](content/chronologie.json) : 118 événements de l'Antiquité à 2024, chacun avec son année (négative avant J.-C.). Le fichier est relu à chaque lancement de l'épreuve.
+
 Les fichiers sont relus à chaque **Nouvelle partie** : pas besoin de redémarrer le serveur. S'il contient une erreur, l'écran animateur affiche le numéro de la question en cause.
 
 ## Réglages (`server/QuizParty.Server/appsettings.json`)
@@ -94,6 +100,7 @@ Les fichiers sont relus à chaque **Nouvelle partie** : pas besoin de redémarre
 | `Quiz:FlagSeconds` | Durée d'affichage de chaque drapeau au départ (1 par défaut, modifiable en partie avec ⚙ Règles) |
 | `Quiz:VoicesPath` / `Quiz:VoicesAudioFolder` | Fichier des extraits et dossier des fichiers audio de Qui parle ? |
 | `Quiz:GeoPath` | Fichier des villes de Où est-ce ? |
+| `Quiz:ChronoPath` | Fichier des événements de la Chronologie |
 | `Quiz:FlagsPickSeconds` | Temps pour choisir dans la grille au départ (60 par défaut, modifiable en partie avec ⚙ Règles) |
 | `Quiz:PublicUrl` | À renseigner (ex. `http://192.168.1.20:5000`) si le QR code affiche une mauvaise adresse IP |
 | `Quiz:AllowRemoteHost` | `true` pour ouvrir l'écran animateur depuis un autre appareil |
@@ -109,7 +116,7 @@ dotnet test                                     # tests du serveur
 Organisation :
 
 - `server/QuizParty.Server` : ASP.NET Core + SignalR. La logique du jeu est dans `Game/GameState*.cs`, une partie par épreuve (sans réseau, testable) ; `Game/EliminationTracker.cs` regroupe la mécanique commune des épreuves d'élimination ; `GameService` gère le chrono et la diffusion, et `Hubs/QuizHub` sert de point d'entrée temps réel.
-- `server/QuizParty.Tests` : tests xUnit (inscription, points, classement, duos, Synonymes, Drapeaux, Qui parle ? et validation des réponses libres, Où est-ce ? et calcul des distances, éliminations, validation du JSON).
+- `server/QuizParty.Tests` : tests xUnit (inscription, points, classement, duos, Synonymes, Drapeaux, Qui parle ? et validation des réponses libres, Où est-ce ? et calcul des distances, Chronologie, éliminations, validation du JSON).
 - `client` : Angular (signals), avec trois pages : `/` accueil, `/host` animateur, `/play` joueur.
 - `content` : les questions et les mots.
 - `client/public/flags` : les 195 drapeaux nationaux (193 pays de l'ONU, Vatican, Palestine), issus du paquet [flag-icons](https://github.com/lipis/flag-icons) sous licence MIT. Les paires de jumeaux et les groupes de sosies sont définis dans `Game/FlagCatalog.cs` : jamais ensemble en manche 1 et au tour de chauffe, mis volontairement ensemble à partir de la manche 2.

@@ -144,6 +144,7 @@ public sealed partial class GameState
         else if (Phase == Phase.FlagsPicking) EndFlagsPicking();
         else if (Phase == Phase.VoicesPlaying) EndVoicesAnswering();
         else if (Phase == Phase.GeoPlaying) EndGeoRound();
+        else if (Phase == Phase.ChronoPlaying) EndChronoRound();
     }
 
     private bool IsCurrentWord(int wordSeq) =>

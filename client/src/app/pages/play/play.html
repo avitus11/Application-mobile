@@ -52,6 +52,8 @@
       <app-voices-play [state]="s!" />
     } @else if (isGeoStage()) {
       <app-geo-play [state]="s!" />
+    } @else if (isChronoStage()) {
+      <app-chrono-play [state]="s!" />
     } @else {
     @switch (phase()) {
       @case ('Lobby') {

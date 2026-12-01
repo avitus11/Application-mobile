@@ -112,6 +112,38 @@ public sealed record GeoPlayerStateDto(
     IReadOnlyList<string> Losers,
     string? EliminatedPseudo);
 
+public sealed record ChronoEventDto(int Id, string Label, int? Year);
+
+public sealed record ChronoPlayerResultDto(string Id, string Pseudo, bool Submitted, int? Good);
+
+public sealed record ChronoHostDto(
+    int Round,
+    int RoundsTotal,
+    bool IsWarmup,
+    bool IsTieBreak,
+    /// <summary>Pendant la manche : ordre d'affichage, sans les années. À la correction : bon ordre, avec les années.</summary>
+    IReadOnlyList<ChronoEventDto> Events,
+    IReadOnlyList<ChronoPlayerResultDto> Players,
+    bool HasNextRound,
+    IReadOnlyList<TeamMemberDto> Losers,
+    string? EliminatedPseudo,
+    ChronoSettings Settings,
+    bool CanEditSettings);
+
+public sealed record ChronoPlayerStateDto(
+    int Round,
+    int RoundsTotal,
+    bool IsWarmup,
+    bool IsTieBreak,
+    bool Participant,
+    /// <summary>Événements dans l'ordre d'affichage (années seulement à la correction).</summary>
+    IReadOnlyList<ChronoEventDto> Events,
+    IReadOnlyList<int>? MyOrder,
+    IReadOnlyList<int>? CorrectOrder,
+    int? MyGood,
+    IReadOnlyList<string> Losers,
+    string? EliminatedPseudo);
+
 public sealed record HostPlayerDto(string Id, string Pseudo, bool Connected, bool HasAnswered, bool Eliminated);
 
 public sealed record HostStateDto(
@@ -137,7 +169,8 @@ public sealed record HostStateDto(
     bool AllTurnsDone,
     FlagsHostDto? Flags,
     VoicesHostDto? Voices,
-    GeoHostDto? Geo);
+    GeoHostDto? Geo,
+    ChronoHostDto? Chrono);
 
 public sealed record PlayerStateDto(
     bool Joined,
@@ -160,6 +193,7 @@ public sealed record PlayerStateDto(
     bool Eliminated,
     FlagsPlayerStateDto? Flags,
     VoicesPlayerStateDto? Voices,
-    GeoPlayerStateDto? Geo);
+    GeoPlayerStateDto? Geo,
+    ChronoPlayerStateDto? Chrono);
 
 public sealed record JoinResult(bool Ok, string? PlayerId, string? Error);

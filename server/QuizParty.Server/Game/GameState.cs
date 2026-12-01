@@ -48,6 +48,14 @@ public enum Phase
     GeoReveal,
     /// <summary>Géo : résultat de l'épreuve, élimination du plus bas score.</summary>
     GeoResults,
+    /// <summary>Chronologie : présentation de l'épreuve, classement remis à zéro.</summary>
+    ChronoIntro,
+    /// <summary>Chronologie : les joueurs remettent les événements dans l'ordre.</summary>
+    ChronoPlaying,
+    /// <summary>Chronologie : correction avec les dates.</summary>
+    ChronoReveal,
+    /// <summary>Chronologie : résultat de l'épreuve, élimination du plus bas score.</summary>
+    ChronoResults,
 }
 
 public sealed class Player(string id, string pseudo)
@@ -129,6 +137,7 @@ public sealed partial class GameState
         _voiceScores.Remove(id);
         _voiceTieScores.Remove(id);
         _geo.Remove(id);
+        _chrono.Remove(id);
     }
 
     /// <summary>Affiche la question suivante et ouvre les réponses.</summary>

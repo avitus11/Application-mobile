@@ -35,6 +35,12 @@ public sealed class QuizHub(GameService game, IConfiguration config) : Hub
     public Task StartFlagsWarmup() => Host(game.StartFlagsWarmup);
     public Task StartFlagsRound() => Host(game.StartFlagsRound);
     public Task ShowFlagsResults() => Host(game.ShowFlagsResults);
+    public Task StartChrono() => Host(game.StartChrono);
+    public Task StartChronoWarmup() => Host(game.StartChronoWarmup);
+    public Task StartChronoRound() => Host(game.StartChronoRound);
+    public Task ShowChronoResults() => Host(game.ShowChronoResults);
+    public Task EliminateChronoLoser(string? playerId) => Host(() => game.EliminateChronoLoser(playerId));
+    public Task UpdateChronoSettings(ChronoSettings settings) => Host(() => game.UpdateChronoSettings(settings));
     public Task StartGeo() => Host(game.StartGeo);
     public Task StartGeoWarmup() => Host(game.StartGeoWarmup);
     public Task StartGeoRound() => Host(game.StartGeoRound);
@@ -63,6 +69,9 @@ public sealed class QuizHub(GameService game, IConfiguration config) : Hub
     public PlayerStateDto GetPlayerState() => game.GetPlayerState(Context.ConnectionId);
 
     public Task Answer(int choice) => Wrap(() => game.Answer(Context.ConnectionId, choice));
+
+    /// <summary>Ordre proposé pour la Chronologie (indices des événements, du plus ancien au plus récent).</summary>
+    public Task SubmitChronoOrder(int[] order) => Wrap(() => game.SubmitChronoOrder(Context.ConnectionId, order));
 
     /// <summary>Repère posé sur la carte pendant une manche de l'épreuve Géo.</summary>
     public Task PlaceGeoGuess(double lat, double lon) => Wrap(() => game.PlaceGeoGuess(Context.ConnectionId, lat, lon));

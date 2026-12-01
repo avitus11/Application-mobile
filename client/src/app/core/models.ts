@@ -21,7 +21,55 @@ export type Phase =
   | 'GeoIntro'
   | 'GeoPlaying'
   | 'GeoReveal'
-  | 'GeoResults';
+  | 'GeoResults'
+  | 'ChronoIntro'
+  | 'ChronoPlaying'
+  | 'ChronoReveal'
+  | 'ChronoResults';
+
+export interface ChronoEvent {
+  id: number;
+  label: string;
+  year: number | null;
+}
+
+export interface ChronoSettings {
+  roundSeconds: number;
+  rounds: number;
+  eventsPerRound: number;
+}
+
+export interface ChronoHost {
+  round: number;
+  roundsTotal: number;
+  isWarmup: boolean;
+  isTieBreak: boolean;
+  events: ChronoEvent[];
+  players: { id: string; pseudo: string; submitted: boolean; good: number | null }[];
+  hasNextRound: boolean;
+  losers: { id: string; pseudo: string }[];
+  eliminatedPseudo: string | null;
+  settings: ChronoSettings;
+  canEditSettings: boolean;
+}
+
+export interface ChronoPlayer {
+  round: number;
+  roundsTotal: number;
+  isWarmup: boolean;
+  isTieBreak: boolean;
+  participant: boolean;
+  events: ChronoEvent[];
+  myOrder: number[] | null;
+  correctOrder: number[] | null;
+  myGood: number | null;
+  losers: string[];
+  eliminatedPseudo: string | null;
+}
+
+/** -52 → « 52 av. J.-C. » */
+export const formatYear = (year: number | null) =>
+  year === null ? '' : year < 0 ? `${-year} av. J.-C.` : String(year);
 
 export interface GeoPoint {
   lat: number;
@@ -235,6 +283,7 @@ export interface HostState {
   flags: FlagsHost | null;
   voices: VoicesHost | null;
   geo: GeoHost | null;
+  chrono: ChronoHost | null;
 }
 
 export interface PlayerState {
@@ -257,6 +306,7 @@ export interface PlayerState {
   flags: FlagsPlayer | null;
   voices: VoicesPlayer | null;
   geo: GeoPlayer | null;
+  chrono: ChronoPlayer | null;
 }
 
 export interface JoinResult {

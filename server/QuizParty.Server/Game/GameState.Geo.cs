@@ -55,7 +55,8 @@ public sealed partial class GameState
         Phase is Phase.Finished or Phase.Duos or Phase.SynonymsIdle
         || (Phase == Phase.FlagsResults && FlagsEliminatedId is not null)
         || (Phase == Phase.VoicesResults && VoicesEliminatedId is not null)
-        || (Phase == Phase.GeoResults && _geo.EliminatedId is not null);
+        || (Phase == Phase.GeoResults && _geo.EliminatedId is not null)
+        || (Phase == Phase.ChronoResults && _chrono.EliminatedId is not null);
 
     private List<string> AlivePlayerIds()
     {

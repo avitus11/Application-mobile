@@ -9,10 +9,11 @@ import { SynonymsPlay } from './synonyms-play';
 import { FlagsPlay } from './flags-play';
 import { VoicesPlay } from './voices-play';
 import { GeoPlay } from './geo-play';
+import { ChronoPlay } from './chrono-play';
 
 @Component({
   selector: 'app-play',
-  imports: [FormsModule, Countdown, Leaderboard, SynonymsPlay, FlagsPlay, VoicesPlay, GeoPlay],
+  imports: [FormsModule, Countdown, Leaderboard, SynonymsPlay, FlagsPlay, VoicesPlay, GeoPlay, ChronoPlay],
   templateUrl: './play.html',
   styleUrl: './play.scss',
 })
@@ -27,6 +28,7 @@ export class Play implements OnInit {
   protected readonly isFlagsStage = computed(() => this.phase().startsWith('Flags'));
   protected readonly isVoicesStage = computed(() => this.phase().startsWith('Voices'));
   protected readonly isGeoStage = computed(() => this.phase().startsWith('Geo'));
+  protected readonly isChronoStage = computed(() => this.phase().startsWith('Chrono'));
   protected readonly isSynonymsStage = computed(() => {
     const p = this.phase();
     return p === 'Duos' || p.startsWith('Synonyms');

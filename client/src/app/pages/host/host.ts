@@ -11,10 +11,12 @@ import { VoicesHost } from './voices-host';
 import { VoicesSettingsPanel } from './voices-settings';
 import { GeoHost } from './geo-host';
 import { GeoSettingsPanel } from './geo-settings';
+import { ChronoHost } from './chrono-host';
+import { ChronoSettingsPanel } from './chrono-settings';
 
 @Component({
   selector: 'app-host',
-  imports: [Countdown, Leaderboard, SynonymsHost, FlagsHost, FlagsSettingsPanel, VoicesHost, VoicesSettingsPanel, GeoHost, GeoSettingsPanel],
+  imports: [Countdown, Leaderboard, SynonymsHost, FlagsHost, FlagsSettingsPanel, VoicesHost, VoicesSettingsPanel, GeoHost, GeoSettingsPanel, ChronoHost, ChronoSettingsPanel],
   templateUrl: './host.html',
   styleUrl: './host.scss',
 })
@@ -33,6 +35,7 @@ export class Host implements OnInit {
   protected readonly isFlagsStage = computed(() => this.phase().startsWith('Flags'));
   protected readonly isVoicesStage = computed(() => this.phase().startsWith('Voices'));
   protected readonly isGeoStage = computed(() => this.phase().startsWith('Geo'));
+  protected readonly isChronoStage = computed(() => this.phase().startsWith('Chrono'));
   /** Même règle que le serveur : après le QCM, aux Synonymes, ou une fois l'éliminé d'une épreuve désigné. */
   protected readonly canStartElimination = computed(() => {
     const s = this.state();
@@ -47,6 +50,8 @@ export class Host implements OnInit {
         return !!s.voices?.eliminatedPseudo;
       case 'GeoResults':
         return !!s.geo?.eliminatedPseudo;
+      case 'ChronoResults':
+        return !!s.chrono?.eliminatedPseudo;
       default:
         return false;
     }

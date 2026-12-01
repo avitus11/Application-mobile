@@ -43,6 +43,9 @@ public sealed class GameService(
     private string GeoPath =>
         Path.GetFullPath(Path.Combine(env.ContentRootPath, config["Quiz:GeoPath"] ?? "../../content/villes.json"));
 
+    private string ChronoPath =>
+        Path.GetFullPath(Path.Combine(env.ContentRootPath, config["Quiz:ChronoPath"] ?? "../../content/chronologie.json"));
+
     private string VoicesJsonPath =>
         Path.GetFullPath(Path.Combine(env.ContentRootPath, config["Quiz:VoicesPath"] ?? "../../content/voix.json"));
 
@@ -193,6 +196,46 @@ public sealed class GameService(
     public Task ShowGeoResults() => Mutate(g => g.ShowGeoResults());
     public Task EliminateGeoLoser(string? playerId) => Mutate(g => g.EliminateGeoLoser(playerId));
     public Task UpdateGeoSettings(GeoSettings settings) => Mutate(g => g.UpdateGeoSettings(settings));
+
+    // ---------- Chronologie ----------
+
+    public Task StartChrono() => Mutate(g =>
+    {
+        List<ChronoEvent> events;
+        try
+        {
+            events = ChronoContent.Load(ChronoPath);
+        }
+        catch (QcmContentException ex)
+        {
+            throw new GameException(ex.Message);
+        }
+        CancelTimer();
+        g.StartChrono(events);
+    });
+
+    public Task StartChronoWarmup() => Mutate(g =>
+    {
+        g.StartChronoWarmup();
+        StartTimerFor(g.ChronoSettings.RoundSeconds);
+    });
+
+    public Task StartChronoRound() => Mutate(g =>
+    {
+        g.StartChronoRound();
+        StartTimerFor(g.ChronoSettings.RoundSeconds);
+    });
+
+    public Task SubmitChronoOrder(string connectionId, int[] order) => Mutate(g =>
+    {
+        if (!_playerByConnection.TryGetValue(connectionId, out var playerId))
+            throw new GameException("Tu n'as pas rejoint la partie.");
+        g.SubmitChronoOrder(playerId, order);
+    });
+
+    public Task ShowChronoResults() => Mutate(g => g.ShowChronoResults());
+    public Task EliminateChronoLoser(string? playerId) => Mutate(g => g.EliminateChronoLoser(playerId));
+    public Task UpdateChronoSettings(ChronoSettings settings) => Mutate(g => g.UpdateChronoSettings(settings));
 
     // ---------- Voix ----------
 
@@ -413,7 +456,7 @@ public sealed class GameService(
         if (g is null)
         {
             return new HostStateDto(false, null, null, null, _contentError, nameof(Phase.Lobby), [], null, null, null, 0,
-                null, false, false, null, [], null, null, 0, false, null, null, null);
+                null, false, false, null, [], null, null, 0, false, null, null, null, null);
         }
 
         var revealed = g.Phase == Phase.Reveal;
@@ -442,7 +485,8 @@ public sealed class GameService(
             AllTurnsDone: g.AllTurnsDone,
             Flags: FlagsHostOf(g),
             Voices: VoicesHostOf(g),
-            Geo: GeoHostOf(g));
+            Geo: GeoHostOf(g),
+            Chrono: ChronoHostOf(g));
     }
 
     private static TeamDto TeamOf(GameState g, Team t) => new(
@@ -470,7 +514,7 @@ public sealed class GameService(
         var player = g?.FindPlayer(playerId);
         if (g is null || player is null)
             return new PlayerStateDto(false, g?.Code, null, null, nameof(Phase.Lobby), null, null, null, null, false, null,
-                null, null, null, null, false, null, null, null);
+                null, null, null, null, false, null, null, null, null);
 
         int? myAnswer = g.Answers.TryGetValue(player.Id, out var a) ? a : null;
         return new PlayerStateDto(
@@ -492,7 +536,66 @@ public sealed class GameService(
             Eliminated: player.Eliminated,
             Flags: FlagsPlayerOf(g, player),
             Voices: VoicesPlayerOf(g, player),
-            Geo: GeoPlayerOf(g, player));
+            Geo: GeoPlayerOf(g, player),
+            Chrono: ChronoPlayerOf(g, player));
+    }
+
+    private static bool IsChronoPhase(GameState g) =>
+        g.Phase is Phase.ChronoIntro or Phase.ChronoPlaying or Phase.ChronoReveal or Phase.ChronoResults;
+
+    /// <summary>Les années ne partent vers les écrans qu'à la correction.</summary>
+    private static List<ChronoEventDto> ChronoEventsOf(GameState g, bool correctOrder)
+    {
+        var round = g.ChronoRound;
+        if (round is null || g.Phase is not (Phase.ChronoPlaying or Phase.ChronoReveal)) return [];
+        var reveal = g.Phase == Phase.ChronoReveal;
+        var indices = correctOrder && reveal ? round.CorrectOrder : Enumerable.Range(0, round.Events.Count);
+        return indices.Select(i => new ChronoEventDto(i, round.Events[i].Label, reveal ? round.Events[i].Year : null)).ToList();
+    }
+
+    private static ChronoHostDto? ChronoHostOf(GameState g)
+    {
+        if (!IsChronoPhase(g)) return null;
+        var round = g.ChronoRound;
+        var reveal = g.Phase == Phase.ChronoReveal;
+        return new ChronoHostDto(
+            Round: round?.Number ?? 0,
+            RoundsTotal: g.ChronoSettings.Rounds,
+            IsWarmup: round?.IsWarmup ?? false,
+            IsTieBreak: round?.IsTieBreak ?? false,
+            Events: ChronoEventsOf(g, correctOrder: true),
+            Players: g.Chrono.Participants
+                .Select(id => g.FindPlayer(id))
+                .OfType<Player>()
+                .Select(p => new ChronoPlayerResultDto(p.Id, p.Pseudo, round?.Orders.ContainsKey(p.Id) ?? false,
+                    reveal ? round!.Results.GetValueOrDefault(p.Id) : null))
+                .ToList(),
+            HasNextRound: g.HasNextChronoRound,
+            Losers: g.Phase == Phase.ChronoResults
+                ? g.Chrono.Losers.Select(id => g.FindPlayer(id)).OfType<Player>().Select(p => new TeamMemberDto(p.Id, p.Pseudo)).ToList()
+                : [],
+            EliminatedPseudo: g.FindPlayer(g.Chrono.EliminatedId)?.Pseudo,
+            Settings: g.ChronoSettings,
+            CanEditSettings: g.Phase != Phase.ChronoPlaying);
+    }
+
+    private static ChronoPlayerStateDto? ChronoPlayerOf(GameState g, Player player)
+    {
+        if (!IsChronoPhase(g)) return null;
+        var round = g.ChronoRound;
+        var reveal = g.Phase == Phase.ChronoReveal;
+        return new ChronoPlayerStateDto(
+            Round: round?.Number ?? 0,
+            RoundsTotal: g.ChronoSettings.Rounds,
+            IsWarmup: round?.IsWarmup ?? false,
+            IsTieBreak: round?.IsTieBreak ?? false,
+            Participant: g.Chrono.Participants.Contains(player.Id),
+            Events: ChronoEventsOf(g, correctOrder: false),
+            MyOrder: round?.Orders.GetValueOrDefault(player.Id),
+            CorrectOrder: reveal ? round?.CorrectOrder : null,
+            MyGood: reveal && round!.Results.TryGetValue(player.Id, out var good) ? good : null,
+            Losers: g.Phase == Phase.ChronoResults ? PseudosOf(g, g.Chrono.Losers) : [],
+            EliminatedPseudo: g.FindPlayer(g.Chrono.EliminatedId)?.Pseudo);
     }
 
     private static bool IsGeoPhase(GameState g) =>
@@ -625,6 +728,7 @@ public sealed class GameService(
         IsFlagsPhase(g) ? g.FlagsRanking()
         : IsVoicesPhase(g) ? g.VoicesRanking()
         : IsGeoPhase(g) ? g.GeoRanking()
+        : IsChronoPhase(g) ? g.ChronoRanking()
         : g.Ranking();
 
     private FlagsHostDto? FlagsHostOf(GameState g)
